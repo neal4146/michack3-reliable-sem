@@ -20,5 +20,6 @@ results/demo/
 *.zip
 data/processed_full/
 runs/
+runs_e15/
 cache/
 data/other_sem/
