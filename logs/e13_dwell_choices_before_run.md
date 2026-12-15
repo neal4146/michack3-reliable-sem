@@ -82,3 +82,13 @@ Per etchant (12 Nital rows, 12 Vilella rows) criterion 1 is also evaluated again
 - A separate short pandas script recomputes the main table from `runs.csv`; both must match.
 
 The Nital vs Vilella answer is descriptive (6 fields per group, no test). The noise model is pooled over both etchants within a fold, so at equal simulated dwell the two groups receive the same noise per grey level; differences then come from the slow image (etchant, field, detector settings), not from the dwell.
+
+## After the run (added 2026-12-15 15:25 EST)
+
+- Timing: the header above says 15:20; the note was in fact written and committed at 15:13:45 EST (commit 48e3184), before any E13 number. Nothing in it was changed afterwards; this section is the only addition.
+- Validate stage run once, 15:18-15:20 EST (`scripts/e13_dwell.py --stage validate`, 118 s). Pipeline check passed: all 72 real fast-scan fractions of the inner models reproduced the cache exactly. All 12 pairs registered (NCC peak 0.46-0.93).
+- Family: Gaussian (PG) in all three folds (mean KS 0.054-0.073 against 0.055-0.075 for Gamma). Along-line correlation was "clear" (median ρx 0.69-0.75 against ρy 0.50-0.54) and modelled along rows (τ 1.15-1.30 µs). Line offsets were not clear (median E_row 1.6-1.7).
+- **Validation failed.** Criterion 1: median d 1.50 pp > T 1.46 pp (fail). Criterion 2: median variance ratio 0.82 (pass). Nital rows: median d 3.95 pp (fail); Vilella rows: 0.51 pp (pass against T). As fixed above: no dwell curve, the main stage was not run, no held-out field was simulated and no label was read by E13 code.
+- Main reasons, from the noise statistics: the real fast-scan noise is correlated across rows too (ρy 0.45-0.65), which the model did not include; variance against grey level differs strongly between fields (slopes −2.2 to +2.1), so one pooled law per fold misses fields by a factor 0.5-2.2 in variance; per unit dwell the Vilella session is noisier than the Nital session, so 1/dwell scaling does not carry between sessions.
+- One thing in the note did not anticipate: for a perfect model the variance ratio of criterion 2 is 0.94 (0.3 µs) or 0.90 (0.5 µs), not 1, because the simulated residual (simulated − slow) lacks the slow scan's own noise. The criterion was applied as written.
+- `scripts/e13_dwell_verify.py` recomputed the validation table from `validation_rows.csv` with plain pandas: all values match. Results: `results/e13_dwell/summary.md`.
