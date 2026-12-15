@@ -10,6 +10,7 @@ Every Valency MCP search that mattered for this entry: when, the query, what cam
 | Guitar, Nayak, Campo Schneider, Schmauch, Mücklich, *Sci Rep* 2023, [doi:10.1038/s41598-023-36364-1](https://doi.org/10.1038/s41598-023-36364-1) (read) | Basis of prediction H5: in the heat-treated specimens, false carbide pixels should fall on secondary carbides. Also: the eutectic carbides did not visibly change at 980 °C, so the lower labelled fraction in our heat-treated crops must not be presented as a heat-treatment effect | H5 tested by E6 (error by phase) |
 | Wundram et al., *Conformal Performance Range Prediction for Segmentation Output Quality Control*, [arXiv:2407.13307](https://arxiv.org/abs/2407.13307) (read) | A normalised one-score threshold (estimate ± q·σ) as a way to set the accept limit from 8 calibration points | Proposed; parked for Neal (outside the preregistered form) |
 | Goetz, Durmaz, Müller et al., [arXiv:2107.13841](https://arxiv.org/abs/2107.13841); Alrfou et al., [arXiv:2308.13917](https://arxiv.org/abs/2308.13917) | Micrograph-pretrained encoders as a comparison | Nothing: cut for time |
+| Zenk et al., *Comparative Benchmarking of Failure Detection Methods in Medical Image Segmentation*, [arXiv:2406.03323](https://arxiv.org/abs/2406.03323); Kirscher et al., *Lost in the Folds: When Cross-Validation Is Not a Deep Ensemble*, [arXiv:2605.18329](https://arxiv.org/abs/2605.18329) (MICCAI 2026) | Pairwise Dice between the members of a seed ensemble as a risk feature, and seed ensembles rather than cross-validation ensembles, for the proposed extension E8 | Proposed (P3, logged before any E8 number); not yet approved |
 
 ## Log A: planning (14 Dec, evening)
 
@@ -67,3 +68,14 @@ All queries were run on Mon 14 Dec 2026 between 19:37 and 19:41 EST (00:37–00:
 | 19:59 | "thin carbon contamination layer strongly reduces secondary electron emission while backscattered electron signal is barely affected" (semantic) | [Sulyok et al. 2013](https://pubmed.ncbi.nlm.nih.gov/23142749/); [Tsurumi et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22364782/); [Matthews et al. 2018](https://pubmed.ncbi.nlm.nih.gov/30442209/) | No paper states SE-versus-BSE sensitivity to contamination directly. Tsurumi is the best match. | Q4 stays partly reasoning-based. |
 
 Valency coverage gaps: no Goldstein textbook, no ASTM text, no vendor documentation, and MDPI Metals (Nayak 2020) and the Wear paper were not surfaced.
+
+## Log D: improving the stop rule (15 Dec, 01:46 EST)
+
+Four semantic searches, run by the pipeline session the night after E4.
+
+| Query (semantic) | Returned | Changed |
+|---|---|---|
+| label-free estimation of segmentation error | [Zenk et al. 2024, arXiv:2406.03323](https://arxiv.org/abs/2406.03323) | E8 (proposed): pairwise Dice between seed-ensemble members as a risk feature |
+| selective prediction for a segmentation-derived scalar with few calibration images | [Yang et al. 2026, *Risk Control Certifies Rates, Not Magnitudes*, arXiv:2611.05851](https://arxiv.org/abs/2611.05851) | Nothing; for the write-up: risk control bounds how often gross errors happen, not how large they are, and an admissible-range gate removed their worst failures. That fits the VEGA3 image read as about 98 % carbide. |
+| adaptive SEM acquisition and dwell time | Trampert et al. 2018, *Ultramicroscopy*, [doi:10.1016/j.ultramic.2018.03.007](https://doi.org/10.1016/j.ultramic.2018.03.007); Dahmen et al. 2016, *Sci Rep*, [doi:10.1038/srep25350](https://doi.org/10.1038/srep25350) | Nothing; cited as prior work on dwell-time budgets and adaptive sampling in SEM (the latter from the dataset authors' group) |
+| deep ensembles for silent segmentation failures | [Kirscher et al. 2026, arXiv:2605.18329](https://arxiv.org/abs/2605.18329) | E8 (proposed): seed ensembles of the outer models |
