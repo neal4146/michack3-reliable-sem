@@ -1,0 +1,2 @@
+2026-12-14T16:48:49-05:00 | 2026-12-14T21:48:49+00:00 | sha256 922ab61c8ec32fcf87875d7ed15bcef8e9d5e2988dc90e79e9edbde6bbbf2069 | PREREGISTRATION.md fixed before any training or held-out evaluation
+2026-12-14T16:49:48-05:00 | 2026-12-14T21:49:48+00:00 | sha256 8fa5131b6426421d420442663d35464d21ada5ae94e1df9eed084d64511adc25 | PREREGISTRATION.md final text (edit-time line corrected); fixed before any training or held-out evaluation
