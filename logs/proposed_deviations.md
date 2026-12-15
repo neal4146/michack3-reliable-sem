@@ -23,3 +23,8 @@ Written 2026-12-15 00:10 EST (05:10 UTC).
 ### P1 status: approved
 
 Approved by Neal on 2026-12-15 00:46 EST (2026-12-15 05:46 UTC), before E3 or E4 had been run on challenge data (`results/e3` and `results/e4` did not exist). Entered in PREREGISTRATION.md as deviation D1.
+
+## D2. Matched-seed replication (entered directly in PREREGISTRATION.md, 2026-12-15 01:06 EST)
+
+- Entered under Neal's instruction of that night to continue without asking, before any inner model of seed 1 or 2 was trained (training started 01:06 EST).
+- Explicit approval: Neal, 2026-12-15 01:18 EST, in the team's second working session: "Yes, approve D2", after being told what D2 is (matched-seed replication, about 70 minutes of training, post hoc, reported beside the primary analysis). Recorded here at 2026-12-15 01:18 EST (2026-12-15 06:18 UTC) as relayed by that session; the approval came after training had started and before any replication result existed.
