@@ -115,3 +115,10 @@ Sections 1 to 11 are unchanged since the hash recorded on Mon 14 Dec 2026, 16:49
 - Why: on the as-cast specimen the outer models over-call carbide in `se_low` (held-out error 7.08, 14.96 and 14.08 pp for seeds 0, 1, 2), so the preregistered order can pay for an SE image that makes the estimate worse.
 - When, against what had been seen: proposed Mon 14 Dec, 19:41 EST (`logs/proposed_deviations.md`, P1), after E1 and the seed spread and before any fusion result. Approved after E2 (fusion) had been seen, and before the reliability check (E3) or the stop rule (E4) had been run on challenge data.
 - Status of the evidence: this arm is post hoc with respect to the single-view and fusion results and is labelled so wherever it is reported. Claims about the preregistered rule come from the preregistered order only.
+
+**D2. Matched-seed replication of the reliability check and the stop rule (an extension).** Entered Tue 15 Dec 2026, 01:06 EST (06:06 UTC), under Neal's instruction of that night to continue without asking; before any inner model of seed 1 or 2 was trained.
+
+- What: the three inner models are also trained with seeds 1 and 2 (same settings, section 4). E3 and E4 are then repeated with matched seeds: risk models fitted on the inner models of seed s and applied to the outer models of seed s, for s = 1 and 2. Both view orders are run.
+- Why: the primary analysis fits the risk models on inner seed 0 and applies them to all three outer seeds. That tests whether one set of fitted models transfers to other outer models, but not whether the fitting and selection themselves are stable. Three matched replications test that.
+- When, against what had been seen: after E1, the seed spread, E2, E3, E4 (both orders) and E6 had been run and read. This replication is therefore post hoc. It is reported beside the primary analysis whatever it shows, and it does not replace it.
+- Nothing else changes: same candidates, selection rule, tolerance, budgets and controls.
