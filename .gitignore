@@ -10,5 +10,15 @@ dist/
 data/raw/
 data/processed/
 data/demo/
-results/
+# results: keep the small tables and figures, never arrays or weights
+results/demo/
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
 *.zip
+data/processed_full/
+runs/
+cache/
+data/other_sem/
