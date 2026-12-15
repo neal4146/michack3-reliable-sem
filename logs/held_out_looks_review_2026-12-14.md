@@ -148,3 +148,15 @@ During the same review, before this command: `results/e1/roi_results.csv` and `r
 - Seed disagreement is not in the preregistered candidate list; using it as a risk feature would be a deviation chosen after seeing that it ranks held-out error (0.63).
 - Detector disagreement is the preregistered fallback feature and the subject of H4; its held-out rank correlations above were seen before E3 was run.
 - The per-seed tables show which regions exceed 5 pp and that `bse_high` does not; any arm that skips `se_low` is motivated by these single-view results.
+
+## Addendum: other looks at held-out results on 14 Dec (written 00:10 EST, 15 Dec 2026)
+
+Looks made by the diagnostics and robustness work (not by the review above), listed so the README can disclose them too.
+
+1. **Error maps, 18:51 EST** (`scripts/human_review_figs.py` -> `results/human_review/*.png`). Seed 0 outer models, held-out specimens, single views. Per-pixel error maps for AsCast_Overview_Nital (`se_low`), the BSE against SE comparison across regions (`2_bse_vs_se_opposite_signs.png`, which bears on H4), label offsets in Nital regions, and the dark SE rectangle in Q980_9h_AC_Overview_Nital. One statistic was computed: 88 % of `se_low` false-carbide pixels in AsCast_Overview_Nital lie on austenite (seed 0).
+2. **Other-microscope robustness check, 20:14 EST** (`results/other_sem/summary.md`). The same 12 fields re-imaged on three other SEMs, each image scored only by models that never saw its specimen. Rank correlations of three preregistered E3 candidate features (TTA spread, uncertain share, threshold sensitivity) against the error were computed and read: 0.73, 0.78 and 0.77 pooled over 567 image-seed records; 0.59 within the VEGA3. This was before the E3 choices were fixed (23:40 EST, `logs/e3_choices_before_run.md`).
+3. **Re-analysis of item 2, 23:41-23:45 EST** (a second review, read-only, after the E3 choices were fixed): within microscope x detector x dwell, weighted mean rank correlations 0.71 / 0.77 / 0.78; the worst image (file 190, VEGA3 fast BSE, AsCast_Detail_Vilella, about 80 pp) sits at the 43rd percentile of TTA spread and 75th of uncertain share; the Q980_9h_AC_Overview_Nital bias sits at the 29th-41st percentile of uncertain share.
+
+What this affects: the E3 feature choice was made after item 2 had been seen, so any statement that a feature "ranks error well" on the other microscopes is post hoc. Running the stop rule on the other-microscope images is a post-hoc check, not an independent test.
+
+`scripts/boundary_profile.py` (20:20 EST) uses labels and slow-scan images only, no model output, so it is not a look at held-out results.

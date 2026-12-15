@@ -10,3 +10,12 @@ Written 2026-12-14 19:41 EST (2026-12-15 00:41 UTC).
 - Reason: on the as-cast specimen the outer models over-call carbide in `se_low` (held-out error 7.08, 14.96 and 14.08 pp for seeds 0, 1, 2; `AsCast_Overview_Nital` +18.6, +33.5 and +34.1 pp), so the preregistered order may pay for an SE image that makes the estimate worse.
 - What had been seen when this was written: E1 (seed 0) and the seed spread (seeds 0-2), both single view per row; the inner cross-fitted errors (seed 0); rank correlations on held-out results computed in a review (seed spread against error, 0.63; detector disagreement against `bse_low` error, 0.43-0.71). So this arm is post hoc with respect to the single-view results.
 - What had not been seen: any fusion result (E2 had not been run on the challenge data; `results/e2` did not exist), any reliability-check fit, any stop-rule result.
+
+## P2. Robustness check on three other microscopes (an extension, already run)
+
+Written 2026-12-15 00:10 EST (05:10 UTC).
+
+- What: each fold's existing outer models (seeds 0-2, no retraining) scored on the held-out specimen's 12 fields as re-imaged on a Helios G4 PFIB, a Zeiss Gemini and a VEGA3 (189 images at 10 kV, BSE, SE and InLens, fast and slow dwell). Fraction error against the dataset's shared, registered masks. Run 14 Dec, finished 20:14 EST (`results/other_sem/`, `scripts/other_sem_*.py`).
+- Why it is an extension, not a change: no preregistered analysis, setting or prediction is altered; the challenge allows other views of the archive, and the file list (`results/other_sem/selection.csv`) was fixed before any file was fetched or scored.
+- Limits: same specimens, fields and labels as the main test, so only the instrument is new. It is a robustness check, not an independent test. Its feature-against-error correlations were seen before the E3 choices were fixed (see the addendum in `logs/held_out_looks_review_2026-12-14.md`).
+- Status: done; reporting it as a disclosed extension needs Neal's approval like P1.
