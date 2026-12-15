@@ -5,10 +5,12 @@ prediction never reads a label file."""
 import json
 from pathlib import Path
 
-import cv2
 import numpy as np
 import pytest
-import torch
+
+# torch and OpenCV are not in the starter install that CI uses; skip there.
+cv2 = pytest.importorskip("cv2")
+torch = pytest.importorskip("torch")
 from scipy import ndimage, stats
 
 from reliable_sem.core import Dataset
