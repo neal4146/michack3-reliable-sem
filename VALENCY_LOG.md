@@ -1,6 +1,6 @@
 # Valency log
 
-Every Valency MCP search that mattered for this entry: when, the query, what came back, what we learned, and what it changed. Full notes: `04_Reference/Research_ML_Methods_2026-12-14.md` and `04_Reference/Research_SEM_Physics_2026-12-14.md` (in the planning folder, outside this repo). "Read" means the method or results sections were read; otherwise only the abstract was seen.
+Every Valency MCP search that mattered for this entry: when, the query, what came back, what we learned, and what it changed. Longer research notes were kept in the team's planning folder and are not part of this repository. "Read" means the method or results sections were read; otherwise only the abstract was seen.
 
 ## Where a paper changed what we did
 
