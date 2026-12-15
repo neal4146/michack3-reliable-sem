@@ -28,3 +28,12 @@ Approved by Neal on 2026-12-15 00:46 EST (2026-12-15 05:46 UTC), before E3 or E4
 
 - Entered under Neal's instruction of that night to continue without asking, before any inner model of seed 1 or 2 was trained (training started 01:06 EST).
 - Explicit approval: Neal, 2026-12-15 01:18 EST, in the team's second working session: "Yes, approve D2", after being told what D2 is (matched-seed replication, about 70 minutes of training, post hoc, reported beside the primary analysis). Recorded here at 2026-12-15 01:18 EST (2026-12-15 06:18 UTC) as relayed by that session; the approval came after training had started and before any replication result existed.
+
+## P3. Seed ensemble for the estimate and the reliability check (an extension, not yet run)
+
+Written 2026-12-15 01:49 EST (06:49 UTC), before any ensemble number existed and before the D2 replication was run.
+
+- What: average the probability maps of the three training seeds of each fold, add two image-only features of seed agreement (`seed_frac_spread`, `seed_pair_dice`) to the candidates, and repeat E3 and E4 (both orders) on the ensemble, with inner ensembles for calibration. All choices are fixed in `logs/e8_choices_before_run.md`.
+- Why: the fast-scan failures above 5 pp differ between training runs; three models cost computing time, not beam time.
+- Status of the evidence: post hoc. The seed spread was seen to rank held-out error on 14 Dec (0.63), and which fields fail on which seed is known. Exploratory only; it changes no preregistered analysis.
+- Status: started under Neal's instruction of 15 Dec 01:45 EST to keep improving the stop rule; reporting it, and entering it in the Deviations section, needs Neal's decision.
