@@ -8,33 +8,86 @@ Per SEM field of high-chromium cast iron we measure the carbide fraction and acc
 
 ## 2. Results at a glance
 
-Leave one specimen out: train on two specimens, test on the four fields of the third, three times. Values are for training seeds 0, 1, 2. "Primary" is the preregistered analysis; D1 is a deviation chosen after the single-view and fusion results; D2, E8, E9 and E11 are post hoc. All rows but the first use our segmenter.
+Leave one specimen out: train on two specimens, test on the four fields of the third, three times. Values are for training seeds 0, 1, 2. "Primary" is the preregistered analysis; D1 is a deviation chosen after the single-view and fusion results; D2, E8, E9, E11 and E12 are post hoc. All rows but the first use our segmenter.
 
-| Policy | Error, all 12 fields (pp) | Wrong accepts (of 12) | Coverage | Beam (× fast scan) |
+| Policy | Error, all 12 fields (pp) | Wrong accepts (of 12) | Accepted (of 12) | Beam (× fast scan) |
 |---|---|---|---|---|
-| Control: starter training mean, no image read | 14.26 | 12 | 1.00 | 1.0 |
-| Control: always fast BSE | 2.43, 3.24, 3.60 | 0, 2, 3 | 1.00 | 1.0 |
-| Control: always fast BSE + fast SE, fused | 1.48, 3.20, 4.33 | 0, 2, 3 | 1.00 | 2.0 (1.0 if SE is free) |
-| Control: always fast + slow BSE, fused ("always slow") | 1.47, 1.58, 1.53 | 0, 0, 0 | 1.00 | 26.0 |
-| **Primary:** preregistered rule, fast BSE → fast SE → slow BSE → abstain | 2.20, 3.85, 4.42 | 0, 2, 3 | 1.00 | 3.27, 3.27, 3.38 (3.08 if SE is free) |
-| **D1:** BSE-only rule, fast BSE → slow BSE → abstain | 1.86, 2.13, 1.83 | 0, 0, 0 | 1.00, 0.92, 0.92 | 7.25, 7.25, 9.33 |
-| D1, no slow scan allowed | 2.43, 3.24, 3.60; accepted fields only 2.53, 2.67, 2.39 | 0, 0, 0 | 0.75, 0.75, 0.67 | 1.0 |
-| Control for D1: slow scans at random, same beam | 2.07, 2.68, 2.57 | 0, 1.25, 1.25 | 1.00 | 7.25, 7.25, 9.33 |
-| **D2, post hoc replication:** BSE-only rule, risk models refitted per seed | 1.86, 2.51, 2.82 | 0, 1, 2 | 1.00 | 7.25, 3.08, 3.08 |
-| **D2, post hoc:** preregistered rule, refitted per seed | 2.20, 2.66, 3.44 | 0, 1, 3 | 1.00 | 3.27, 1.06, 3.15 |
-| **E9, post hoc, found after D2:** BSE-only rule + extrapolation guard | 1.85, 2.10, 1.92 | 0, 0, 0 (0 in all five runs, by construction) | 0.92, 0.75, 0.75 | 9.33, 11.42, 9.33 |
-| **E8, post hoc, fixed before D2:** BSE-only rule on the average of the three trainings (one result) | 2.44 | 1 | 1.00 | 3.08 |
-| **E11, post hoc, description only on these fields:** accept if three trainings agree within 1 pp, else slow scan, else abstain (one result) | 2.05 | 0 | 0.75 | 7.25 |
+| Control: starter training mean, no image read | 14.26 | 12 | 12 | 1.0 |
+| Control: always fast BSE | 2.43, 3.24, 3.60 | 0, 2, 3 | 12 | 1.0 |
+| Control: always fast BSE + fast SE, fused | 1.48, 3.20, 4.33 | 0, 2, 3 | 12 | 2.0 (1.0 if SE is free) |
+| Control: always fast + slow BSE, fused ("always slow") | 1.47, 1.58, 1.53 | 0, 0, 0 | 12 | 26.0 |
+| **Primary:** preregistered rule, fast BSE → fast SE → slow BSE → abstain | 2.20, 3.85, 4.42 | 0, 2, 3 | 12 | 3.27, 3.27, 3.38 (3.08 if SE is free) |
+| **D1:** BSE-only rule, fast BSE → slow BSE → abstain | 1.86, 2.13, 1.83 | 0, 0, 0 | 12, 11, 11 | 7.25, 7.25, 9.33 |
+| D1, no slow scan allowed | 2.43, 3.24, 3.60; accepted fields only 2.53, 2.67, 2.39 | 0, 0, 0 | 9, 9, 8 | 1.0 |
+| Control for D1: slow scans at random, same beam | 2.07, 2.68, 2.57 | 0, 1.25, 1.25 | 12 | 7.25, 7.25, 9.33 |
+| **D2, post hoc replication:** BSE-only rule, risk models refitted per seed | 1.86, 2.51, 2.82 | 0, 1, 2 | 12 | 7.25, 3.08, 3.08 |
+| **D2, post hoc:** preregistered rule, refitted per seed | 2.20, 2.66, 3.44 | 0, 1, 3 | 12 | 3.27, 1.06, 3.15 |
+| **E9, post hoc, found after D2:** BSE-only rule + extrapolation guard | 1.85, 2.10, 1.92 | 0, 0, 0 (0 in all five runs, by construction) | 11, 9, 9 | 9.33, 11.42, 9.33 |
+| **E8, post hoc, fixed before D2:** BSE-only rule on the average of the three trainings (one result) | 2.44 | 1 | 12 | 3.08 |
+| **E11, post hoc, description only on these fields:** accept if three trainings agree within 1 pp, else slow scan, else abstain (one result) | 2.05 | 0 | 9 | 7.25 |
+| **E12, post hoc, these fields had been seen:** accept if the three trainings' range is at most 2.5 pp, else slow scan and the same test, else abstain (one result) | 1.97 | 0 | 12 | 7.25 |
 
 How to read the table:
 
 - **Error**: mean absolute error of the carbide fraction (pp) over all 12 fields, within a specimen, then over specimens (the starter's `summarize()`); abstained fields are scored with the estimate the rule had when it stopped ("forced answer"). **Wrong accepts**: accepted with an error above 5 pp; "always" policies accept every field; random row: mean over all equal-beam assignments.
 - **Beam**: cost of the images taken over that of the 12 fast BSE images; cost is the starter's proxy, dwell × pixels, not time or dose. A slow scan costs 33 fast scans (Nital fields) or 20 (Vilella). Rules run at budget B100 (any field may get a slow scan); "no slow scan allowed" is B0.
-- **Seeds.** In the primary and D1 rows the risk models were fitted once, on inner models of seed 0, so seeds 1 and 2 are secondary; seed 0 was the best run for the fast image. D2 refits them per seed; its seed 0 is the primary analysis. E9 (§5) blocks an accept when a risk-model feature lies outside its calibration range; its row is primary seed 0 and D2 seeds 1, 2. It was designed after seeing that the D2 wrong accepts were such cases, so its zero wrong accepts are no evidence. E8 and E11 use the three trainings together, so each has one value. E11 fits nothing; its threshold was chosen after these 12 fields had been seen, so its row is a description, and its test is on other microscopes (below).
-- **Random row**: same number of slow scans per specimen as D1. D1 is below its mean on every seed, but some equal-beam assignments do as well or better (best 1.79, 1.97, 1.83 pp).
-- **IoU** of the fast BSE mask is 0.851 on seed 0 (`results/e1/table1.md`). IoU is limited by view-to-label offsets of up to about 20 pixels in some regions, so we lead with the fraction error.
+- **Seeds.** In the primary and D1 rows the risk models were fitted once, on inner models of seed 0, so seeds 1 and 2 are secondary; seed 0 was the best run for the fast image. D2 refits them per seed; its seed 0 is the primary analysis. E9 (§5) blocks an accept when a risk-model feature lies outside its calibration range; its row is primary seed 0 and D2 seeds 1, 2. It was designed after seeing that the D2 wrong accepts were such cases, so its zero wrong accepts are no evidence. E8, E11 and E12 use the three trainings together, so each has one value. E11 fits nothing; its threshold was chosen after these 12 fields had been seen, so its row is a description, and its test is on other microscopes (below).
+- **Random row**: the same number of slow scans per specimen as D1, given to random fields. All 24, 24 and 16 possible assignments are enumerated, so no sampling seed is involved. D1 is below the random mean on every seed, but 3 of 24, 3 of 24 and 1 of 16 assignments (D1's own included) do at least as well (best 1.79, 1.97, 1.83 pp). The same control for D2, E9 and E12 is in `results/report_tables/tables.md`; for E12 the random mean is 2.44 pp with 1.25 wrong accepts, against 1.97 pp and 0.
+- **IoU** of the fast BSE mask is 0.851 on seed 0 (`results/e1/table1.md`). IoU is limited by view-to-label offsets of up to about 20 pixels in some regions, so we lead with the fraction error. The challenge author confirmed that these offsets are in the source data and that the starter does not correct them.
 
-Sources: `results/e4*/` (`policy_results.csv`, `summary.json`), `results/e9_guard/table.md`, `results/e10/table1.md`, `results/e2/table2.md`; recomputed in `results/verify/`. Figures: `results/figures/fig1_headline.png`, `results/e4_figures/fig_error_cost_raw.png` (error against raw beam), `results/e3/figure3_all_seeds.png`, `results/e6/figure5.png`, `results/e7/figure_e7.png`.
+Sources: `results/e4*/` (`policy_results.csv`, `summary.json`), `results/e9_guard/table.md`, `results/e10/table1.md`, `results/e2/table2.md`; `results/e12_seed_agreement_rule/summary.md`, `results/report_tables/tables.md`; E3, E4 and D2 recomputed in `results/verify/`. Figures: `results/figures/fig1_headline.png`, `results/e4_figures/fig_error_cost_raw.png` (error against raw beam), `results/e3/figure3_all_seeds.png`, `results/e6/figure5.png`, `results/e7/figure_e7.png`.
+
+### Per specimen, and wrong-stop rates
+
+Each cell: error over the specimen's 4 fields (pp); wrong accepts of 4; slow scans of 4. Seeds 0, 1, 2. The starter's training mean is 14.26 pp off over all 12 fields.
+
+| Policy | AsCast | Q980_0h_WC | Q980_9h_AC |
+|---|---|---|---|
+| Always fast BSE | 3.31, 3.87, 4.85; wrong 0, 1, 2; slow 0, 0, 0 | 1.06, 1.30, 1.25; wrong 0, 0, 0; slow 0, 0, 0 | 2.90, 4.55, 4.71; wrong 0, 1, 1; slow 0, 0, 0 |
+| Always slow | 1.79, 1.84, 1.67; wrong 0, 0, 0; slow 4, 4, 4 | 0.92, 1.03, 1.07; wrong 0, 0, 0; slow 4, 4, 4 | 1.71, 1.88, 1.85; wrong 0, 0, 0; slow 4, 4, 4 |
+| Primary | 3.37, 7.81, 7.81; wrong 0, 2, 2; slow 0, 0, 0 | 1.06, 1.30, 1.25; wrong 0, 0, 0; slow 0, 0, 0 | 2.16, 2.45, 4.21; wrong 0, 0, 1; slow 1, 1, 1 |
+| D1 | 2.30, 2.71, 1.88; wrong 0, 0, 0; slow 2, 2, 3 | 1.06, 1.30, 1.25; wrong 0, 0, 0; slow 0, 0, 0 | 2.21, 2.38, 2.36; wrong 0, 0, 0; slow 1, 1, 1 |
+| D2 (seeds 1, 2) | 3.87, 4.85; wrong 1, 2; slow 0, 0 | 1.30, 1.25; wrong 0, 0; slow 0, 0 | 2.38, 2.36; wrong 0, 0; slow 1, 1 |
+| E9 | 2.30, 2.71, 2.18; wrong 0, 0, 0; slow 2, 2, 2 | 1.06, 1.24, 1.25; wrong 0, 0, 0; slow 0, 1, 0 | 2.18, 2.35, 2.33; wrong 0, 0, 0; slow 2, 2, 2 |
+| E11 (one result) | 2.60; wrong 0; slow 2 | 1.21; wrong 0; slow 0 | 2.32; wrong 0; slow 1 |
+| E12 (one result) | 2.40; wrong 0; slow 2 | 1.20; wrong 0; slow 0 | 2.31; wrong 0; slow 1 |
+
+Wrong stops over all 12 fields and over the accepted ones:
+
+| Policy | Wrong / all | Wrong / accepted | Abstained | Error, accepted only (pp) |
+|---|---|---|---|---|
+| Always fast BSE | 0/12, 2/12, 3/12 | 0/12, 2/12, 3/12 | 0/12, 0/12, 0/12 | 2.43, 3.24, 3.60 |
+| Always slow | 0/12, 0/12, 0/12 | 0/12, 0/12, 0/12 | 0/12, 0/12, 0/12 | 1.47, 1.58, 1.53 |
+| Primary | 0/12, 2/12, 3/12 | 0/12, 2/12, 3/12 | 0/12, 0/12, 0/12 | 2.20, 3.85, 4.42 |
+| D1 | 0/12, 0/12, 0/12 | 0/12, 0/11, 0/11 | 0/12, 1/12, 1/12 | 1.86, 2.39, 2.08 |
+| D2 (seeds 1, 2) | 1/12, 2/12 | 1/12, 2/12 | 0/12, 0/12 | 2.51, 2.82 |
+| E9 | 0/12, 0/12, 0/12 | 0/11, 0/9, 0/9 | 1/12, 3/12, 3/12 | 2.06, 2.53, 2.36 |
+| E11 (one result) | 0/12 | 0/9 | 3/12 | 2.62 |
+| E12 (one result) | 0/12 | 0/12 | 0/12 | 1.97 |
+
+Full tables: `results/report_tables/tables.md` (`scripts/report_tables.py`).
+
+### Error against coverage, thresholds from the training specimens only
+
+![Error and wrong accepts against accepted fields](results/e14_training_thresholds/figure_e14.png)
+
+The stop rule uses a fixed 5 pp limit. Here the accept threshold of each fold is instead read off its 8 cross-fitted training fields, for the fast BSE image alone (E14, post hoc; `results/e14_training_thresholds/table.md`). Each point accepts the k best-scored of the 8 training fields, k = 1 to 8; the star is the loosest threshold with no wrong accept among them.
+
+| Score | Accepted at the star | Wrong accepts | Error, accepted (pp) | Over the whole curve |
+|---|---|---|---|---|
+| Primary risk models, seeds 0, 1, 2 | 4/12, 3/12, 3/12 | 0, 0, 0 | 2.72, 1.15, 0.87 | No wrong accept until the loosest threshold (1 on seeds 1 and 2) |
+| Refitted per seed (D2), seeds 1, 2 | 11/12, 8/12 | 1, 2 | 2.77, 3.05 | At least 1 wrong accept at every threshold |
+| Range of the three trainings | 7/12 | 0 | 2.12 | No wrong accept up to 8/12 accepted, then 1 |
+
+A stricter threshold does not repair the refitted check: it gives AsCast_Detail_Nital, a field it should reject, a predicted error of 0.00 pp on both seeds. The ranking by held-out score, with the random, best and worst orders, is in `results/e4/figure_risk_coverage.png`.
+
+### Confident errors
+
+| Field | Rule | Read | Reference | Error (pp) | Signal at the time |
+|---|---|---|---|---|---|
+| AsCast_Detail_Nital, seed 2 | D2, fast BSE | 70.6 % | 62.0 % | +8.58 | Predicted error 0.00 pp ([card](results/cards/confident_errors/d2_AsCast_Detail_Nital_seed2.png); seed 1: +5.95 pp, also 0.00 predicted) |
+| AsCast_Overview_Nital, seed 2 | Primary, fast BSE + fast SE | 60.7 % | 41.1 % | +19.61 | Predicted error 1.37 pp ([card](results/cards/preregistered/seed2/AsCast_Overview_Nital.png)) |
+| Q980_9h_AC_Overview_Vilella on the Zeiss, slow BSE | E11 | 15.7 % | 21.6 % | −5.88 | The three trainings agree within 0.16 pp (standard deviation) |
 
 ### Scorecard of the preregistered hypotheses
 
@@ -74,7 +127,7 @@ Sources: `results/e4*/` (`policy_results.csv`, `summary.json`), `results/e9_guar
    ```
 
    The rule sees a field's images only through the starter's `Replay`, one requested view at a time, and never sees a label.
-5. **Report.** Every step is written to `results/e4*/decision_log.csv`. `python -m ours.measure` runs the same rule on one field and writes a one-page card (views, mask, fraction, decision and its reason) and an overlay; `results/cards/INDEX.md` lists the 51 cards (BSE-only rule, 12 fields, seeds 0–2; preregistered rule, the four fields where it asked for another image; three label-free cards). A card's predicted error is a point estimate. Each card also prints the preregistered plain error bound (preregistration §9): the largest cross-fitted error seen at that state on the training specimens, i.e. the largest `error_pp` of the fold's 8 rows in `results/e3/calibration.csv` (pp):
+5. **Report.** Every step is written to `results/e4*/decision_log.csv`. `python -m ours.measure` runs the same rule on one field and writes a one-page card (views, mask, fraction, decision and its reason) and an overlay; `results/cards/INDEX.md` lists the 51 cards (BSE-only rule, 12 fields, seeds 0–2; preregistered rule, the four fields where it asked for another image; three label-free cards); two D2 wrong accepts are in `results/cards/confident_errors/`. A card's predicted error is a point estimate. Each card also prints the preregistered plain error bound (preregistration §9): the largest cross-fitted error seen at that state on the training specimens, i.e. the largest `error_pp` of the fold's 8 rows in `results/e3/calibration.csv` (pp):
 
    | Fold (held-out specimen) | `bse_low` | `bse_low+se_low` | `bse_low+se_low+bse_high` | `bse_low+bse_high` |
    |---|---|---|---|---|
@@ -214,10 +267,12 @@ Before the settings were fixed, the images and masks of all three specimens were
 
 - **D1, BSE-only arm.** Proposed Mon 14 Dec, 19:41 EST (`logs/proposed_deviations.md`, P1), after E1 (17:28) and the seed spread (19:31), before any fusion result. E2 (fusion) ran at 19:52. D1 was approved on Tue 15 Dec at 00:46 EST, recorded in `PREREGISTRATION.md` (SHA-256 `4a8e31bf…`, 00:46:36 EST) and committed as `f441f49` (00:47 EST), before E3 (00:52) and E4 (00:55–00:56) were run. It is post hoc with respect to the single-view and fusion results. Claims about the preregistered rule come from the preregistered order only.
 - **D2, matched-seed replication.** Entered in `PREREGISTRATION.md` on Tue 15 Dec at 01:06 EST (SHA-256 `b7463ae7…`, 01:05:52 EST; commit `73244e3`, 01:07 EST), before any inner model of seed 1 or 2 was trained; Neal approved it at 01:18 EST, after that training had started and before any result existed (`logs/proposed_deviations.md`). E3 and E4 were repeated once (02:34–02:36 EST, unchanged code) with risk models fitted on inner models of the same seed. Post hoc with respect to everything through E7; reported beside the primary analysis, not instead of it (§2; "What went wrong"). A separately written script that imports nothing from `src/ours` (`scripts/verify_e3_e4.py`) recomputed every feature and error from the cached maps and labels, refitted every candidate model and re-derived every decision and summary number, for the primary analysis and both D2 runs: 0 mismatches (`results/verify/`).
-- **P2, other microscopes.** An extension recorded as a proposal in `logs/proposed_deviations.md`, not entered in the Deviations section of `PREREGISTRATION.md`. No retraining; finished on 14 Dec at 20:14 EST, after E1 had been seen; the file list was fixed before any file was fetched. On the same 12 fields re-imaged on three other SEMs (189 images; `results/other_sem/summary.md`) the fast BSE error is 1.55 pp on a Helios G4 PFIB, 9.70 pp on a Zeiss Gemini and 13.59 pp on a VEGA3 (means over seeds). One VEGA3 fast BSE image (file 190, Q980_9h_AC_Detail_Vilella) is read as 95.5–99.9 % carbide against 19.3 %, yet its test-time spread, averaged over the three runs, is only at the 43rd percentile of the 189 images. The stop rule has not been run on these images.
+- **P2, other microscopes.** An extension recorded as a proposal in `logs/proposed_deviations.md`, not entered in the Deviations section of `PREREGISTRATION.md`. No retraining; finished on 14 Dec at 20:14 EST, after E1 had been seen; the file list was fixed before any file was fetched. On the same 12 fields re-imaged on three other SEMs (189 images; `results/other_sem/summary.md`) the fast BSE error is 1.55 pp on a Helios G4 PFIB, 9.70 pp on a Zeiss Gemini and 13.59 pp on a VEGA3 (means over seeds). One VEGA3 fast BSE image (file 190, Q980_9h_AC_Detail_Vilella) is read as 95.5–99.9 % carbide against 19.3 %, yet its test-time spread, averaged over the three runs, is only at the 43rd percentile of the 189 images. The fitted stop rule has not been run on these images; the unfitted rules E11 and E12 have.
 - **P3 / E8, seed ensemble (run after D2; a negative result).** Also an extension recorded only as a proposal, not entered in the Deviations section. Choices fixed on 15 Dec at 01:49–01:50 EST, before any ensemble number existed and before D2 was run (`logs/e8_choices_before_run.md`): average the maps of the three training seeds of each fold, add two image-only measures of seed agreement (spread of the fraction, mean pairwise Dice) as candidate features, calibrate on inner ensembles, repeat E3 and E4; a variant, E8b, uses no selection (a ridge on the seed spread alone). Agreement between ensemble members is a simple and strong failure detector in a published comparison for segmentation (Zenk et al. 2024). E8 is post hoc: seed spread was seen to rank held-out error (0.63), and which fields fail on which seed is known. Run once at 02:43–02:51 EST (`results/e8_ensemble/`, `results/e8b_fixed/`, two-seed ensembles in `results/e8_ensemble_pairs/` and `results/e8b_fixed_pairs/`). The code is a new file, `src/ours/ensemble.py`; with one member and the new features off it reproduces E3 and E4 for seed 0 exactly. The average of three trainings reads the fast image with 2.94 pp error and 2 fields outside 5 pp (AsCast_Detail_Nital +6.51 pp, Q980_9h_AC_Detail_Nital −6.20 pp). In both orders, with selection and without, the fitted check rejects the second and accepts the first at the fast scan: 1 wrong accept, coverage 1.00, 2.44 pp at 3.08 × beam (BSE-only order). The two-seed ensembles give 1 wrong accept each with selection (2.28–2.70 pp) and 1, 0 and 2 without. In the as-cast fold the calibration fields with the largest errors have a small seed spread (0.2–0.3 pp), so a model fitted on them does not treat a large spread as a warning.
 - **E9, extrapolation guard (post hoc, found after D2).** Accept only if the predicted error is at most 5 pp and no feature of the fold's chosen risk model lies outside the range of its 8 calibration fields; otherwise treat the field as rejected. Nothing is refitted. Designed at 02:38 EST, after the D2 wrong accepts and the extrapolation flags in `heldout.csv` had been seen; computed once at 02:39 (`results/e9_guard/`); without the guard it reproduces all 600 `ours@` rows of E4. BSE-only order, B100: no wrong accept in the primary analysis (seeds 0, 1, 2) or D2 (seeds 1, 2); coverage 0.75–0.92; 4 or 5 slow scans of 12 (raw beam 9.33–11.42 ×, against 26 × for always slow); error 1.82–2.12 pp. In the preregistered order 2–3 wrong accepts remain on seeds 1 and 2, as the fused BSE + SE failures are not extrapolations (in D2 seed 1 it adds one). It abstains in every run on Q980_9h_AC_Detail_Vilella, a field within 0.4 pp, because that field is cleaner than any calibration field and the guard is two-sided. Because the guard was found by looking at the failures it removes, the removed wrong accepts are not evidence; its cost is the information.
 - **E11, fixed seed-spread threshold (post hoc exploration).** Nothing is fitted: the estimate is the mean of the fractions from the three trainings, accepted if their standard deviation is at most 1.0 pp (one fifth of the tolerance). The threshold was written down at 02:47 EST (`logs/e11_choices_before_run.md`), after the seed spreads of the 12 main fields and of the 24 cross-fitted rows had been seen and before any seed spread of the other-microscope images had been computed; the note was committed after the computation (02:48 EST). On the main fields it is therefore a description: 9 fields accepted at the fast scan, all within 5 pp; the other 3 get a slow scan and are then abstained, although their fused errors are 0.14–1.98 pp; no wrong accept, coverage 0.75, 2.05 pp at 7.25 × beam. On the other-microscope images (same fields and labels, new instruments; `results/e11_seed_spread_rule/`): fast BSE, 35 images, 10 outside 5 pp, none of them accepted, 19 accepted within 5 pp, 6 within 5 pp not accepted; all BSE images, 71, of which 15 of 16 failures were not accepted (the exception is Q980_9h_AC_Overview_Vilella on the Zeiss, slow scan, −5.88 pp, spread 0.16 pp); all 189 images, 46 of 55 failures not accepted, 64 % accepted, mean error of the accepted 1.80 pp against 5.98 pp for all. Disagreement between trainings marks images on which the trainings diverge; it cannot mark an error they share. It needs three trainings, which cost computing time, not beam time.
+- **E12, seed-agreement stop rule (post hoc).** E11's idea as a full two-step rule, nothing fitted: accept the fast BSE estimate (mean of three trainings) if their range is at most τ, else take the slow BSE, fuse, and accept if the three fused fractions agree within τ, else abstain. Choices fixed on 15 Dec at 12:00 EST (`logs/e12_choices_before_run.md`), computed at 12:05, after all errors and seed spreads of the 12 fields had been seen; τ = 2.5 pp was not specified in advance, so the sweep from 1.0 to 4.0 pp is the result. On the 12 fields: no wrong accept at any τ; 9 of 12 accepted at τ ≤ 1.5, 11 at 2.0, 12 from 2.5 pp; 1.97 pp at 7.25 × beam at τ = 2.5. Three fields are accepted 4.0–4.7 pp off, an error the trainings share. On the 35 fast BSE images of the other microscopes: no wrong accept for τ ≤ 3.0, 2 at 3.5 and 3 at 4.0; at 2.5 pp 27 of 35 are accepted, at 2.03 pp. On the 24 cross-fitted training rows there are 2 wrong accepts at every τ up to 3.0 (the shared Q980_9h_AC Overview under-call) and 3 from 3.5 (`results/e12_seed_agreement_rule/summary.md`).
+- **E14, thresholds from the training specimens (post hoc description).** Asked for by the challenge author on 15 Dec. Choices fixed at 15:10 EST (`logs/e14_choices_before_run.md`), run at 15:11. Result in §2. No rule was chosen from it.
 
 ### Choices fixed before each run
 
@@ -227,10 +282,11 @@ Before the settings were fixed, the images and masks of all three specimens were
 - **E8** (`logs/e8_choices_before_run.md`, 01:49 EST, addendum 01:50): see P3.
 - **E9** (`logs/e9_choices_before_run.md`, 02:38 EST): the guard, nothing refitted, one computation, no second variant.
 - **E11** (`logs/e11_choices_before_run.md`, 02:47 EST, with a correction added at 02:50 about what had been seen): the estimate, the 1.0 pp threshold, one threshold only, the test set.
+- **E12** (`logs/e12_choices_before_run.md`, 12:00 EST) and **E14** (`logs/e14_choices_before_run.md`, 15:10 EST): see above.
 
 ### Every look at held-out results before a decision was fixed
 
-From `logs/held_out_looks_review_2026-12-14.md`, the preregistration and the D2, E8, E9 and E11 choices files. Times are EST.
+From `logs/held_out_looks_review_2026-12-14.md`, the preregistration and the D2, E8, E9, E11, E12 and E14 choices files. Times are EST.
 
 1. Mon 14 Dec, before 16:46: images and masks of all specimens, for the data checks.
 2. 17:28: E1, seed 0 (the preregistered first evaluation).
@@ -246,10 +302,12 @@ From `logs/held_out_looks_review_2026-12-14.md`, the preregistration and the D2,
 12. 02:34–02:36: D2 run and read. 02:37: extrapolation flags in `heldout.csv` read for the accepted fields.
 13. 02:38: E9 choices fixed. 02:39: E9 computed.
 14. 02:43–02:51: E8 and E8b run and read. 02:46: seed spreads of the 12 held-out and the 24 cross-fitted fast-scan rows read. 02:47: E11 choices fixed. 02:48: E11 computed.
+15. About 11:55: the per-seed fast and fused estimates of the 12 fields printed again. 12:00: E12 choices fixed. 12:05: E12 computed.
+16. 15:10: E14 choices fixed. 15:11: E14 computed.
 
 Not looks at held-out results: the inner-model check (19:30; cross-fitted errors on training specimens) and the boundary diagnostic (20:20; labels and slow-scan images, no model output).
 
-What these looks affect. Seed disagreement was seen to rank held-out error, so it was not used as a risk feature in E3; E8 uses it knowingly. Detector disagreement (the preregistered fallback and the subject of H4) had been seen to correlate with held-out error before E3 ran. The E3 feature list was fixed after item 6. The BSE-only arm was motivated by items 2–4. D2 is post hoc with respect to items 2–10, and E9 was designed after item 12. The E11 threshold was chosen after the spreads in item 14 had been seen, so only its other-microscope counts are a test.
+What these looks affect. Seed disagreement was seen to rank held-out error, so it was not used as a risk feature in E3; E8 uses it knowingly. Detector disagreement (the preregistered fallback and the subject of H4) had been seen to correlate with held-out error before E3 ran. The E3 feature list was fixed after item 6. The BSE-only arm was motivated by items 2–4. D2 is post hoc with respect to items 2–10, and E9 was designed after item 12. The E11 threshold was chosen after the spreads in item 14 had been seen, so only its other-microscope counts are a test. E12 and E14 came after everything else and are descriptions.
 
 ### What went wrong
 
@@ -279,7 +337,7 @@ Only the two as-cast Detail fields show a deep dark band at the label edge in th
 
 **Two trainings crashed.** `outer_Q980_0h_WC` seed 0 (17:12 EST, after step 3050) and `outer_AsCast` seed 2 (18:35, after step 650) stopped with a cuDNN host-memory allocation error (`logs/queue_errors.log`, `logs/queue_stdout.log`) and resumed from their last checkpoint (steps 3000 and 500; model, optimiser, schedule and random-number state restored). An `inner_AsCast` run started at 17:23 did not continue after the queue restart at 17:24 (step 200, no checkpoint yet); it was trained from step 0 at 17:27.
 
-**Not done.** The optional signed-bias correction (§5 of the preregistration) was not evaluated. The stop rule has not been run on the other-microscope images.
+**Not done.** The optional signed-bias correction (§5 of the preregistration) was not evaluated. The fitted stop rule has not been run on the other-microscope images. Nothing was trained on the extra views (other microscopes, voltages, detectors) of the training specimens, although the challenge author confirmed on 15 Dec that this is allowed; every result here is the 48-image starter subset. The view-to-label offsets were measured but not corrected.
 
 ## 6. What existed before the event
 
@@ -312,12 +370,14 @@ Only the two as-cast Detail fields show a deep dark band at the label edge in th
 
 "Outer" models train on the two specimens other than the one named and are tested on it. "Inner" models train on the named specimen only and give the cross-fitted predictions the check is fitted on.
 
+**Files used.** All models were trained on the 48 starter images only (`data/selection.csv`; file IDs 231–240, 267–276, 303–312, 627–636, 663–672 and 699–708, of which the starter takes 8 each). A fold trains on the 32 images of two specimens and never sees the third on any view. The 189 other-microscope images (`results/other_sem/downloads.csv`) were used for testing only. Every ID, by field and view, is in `results/report_tables/tables.md`.
+
 ## 7. Assumptions
 
 | Assumption | What it means for the results |
 |---|---|
 | Cost is the starter's proxy: dwell × crop pixels. Fast dwell is 0.3 µs (Nital fields) or 0.5 µs (Vilella), slow dwell 10 µs | Beam ratios are ratios of this proxy, not of measured time or dose: sum of `cost_charged` over sum of `cost_bse_low`. The "low-view units" of `results/e4*/table3.md`, a mean of per-field ratios, give larger numbers (27.67 for always slow, 9.33 for the BSE-only rule on seed 0) |
-| The SE image is counted two ways: as its own scan (as the starter's `Replay` charges it), and free when the BSE image of the same dwell was taken, as if both detectors recorded one scan | The two conventions change only the SE rows. The logged chamber pressure of SE and BSE images at the same dwell differs in 10 of 12 regions, so they were probably separate scans, if that value is a snapshot taken at acquisition (`results/data_checks/scan_pressure_check.md`) |
+| The SE image is counted two ways: as its own scan (as the starter's `Replay` charges it), and free when the BSE image of the same dwell was taken, as if both detectors recorded one scan | The two conventions change only the SE rows. The logged chamber pressure of SE and BSE images at the same dwell differs in 10 of 12 regions, so they were probably separate scans, if that value is a snapshot taken at acquisition (`results/data_checks/scan_pressure_check.md`). The challenge author does not know whether they shared a scan and accepts both ways (15 Dec); the separate charge is the main number |
 | The target is the fraction of the crop, not of the bulk alloy | One field is not the alloy; a bulk fraction needs many fields (ASTM E1245) |
 | Labels are approximate: WEKA plus expert correction, drawn using both SE and BSE contrast | Moving every label boundary by 1 px changes the fraction by 0.14–0.59 pp on Detail fields and 0.83–1.70 pp on Overview fields (§9). Some views sit up to about 20 px off the label, which limits IoU. A gain from fusing SE and BSE may partly reflect how the labels were made |
 | Tolerance is 5 pp (the starter's default, fixed in the preregistration) | "Wrong accept" means accepted with an error above 5 pp |
@@ -361,11 +421,11 @@ Sources: `regions.csv`, `registration.csv`, `label_alignment.csv`. The reference
 |---|---|
 | `PREREGISTRATION.md` | Predictions H1–H6, fixed settings, deviations D1 and D2 |
 | `requirements-entry.txt` | Pinned extra packages, installed after the starter's `pip install -e .[dev]` and torch |
-| `logs/` | Preregistration hashes, training and queue logs, choices fixed before E3, E4, D2, E8, E9 and E11, held-out looks, proposed deviations (P1–P3) |
+| `logs/` | Preregistration hashes, training and queue logs, choices fixed before E3, E4, D2, E8, E9, E11, E12 and E14, held-out looks, proposed deviations (P1–P3) |
 | `src/reliable_sem/` | Starter code, unchanged |
 | `src/ours/` | `train.py`, `predict.py`, `queue.py` (GPU); `fuse.py`, `reliability.py`, `evaluate.py` (E1–E3), `policy.py` (E4), `phase_errors.py` (E6), `card.py` (field card), `measure.py` (one field, one command), `ensemble.py` (E8: average of several trainings) |
-| `scripts/` | Data checks, boundary diagnostic, inner check, E6 bands, E7, figures (`fig_error_cost_raw.py`: raw beam), `e9_extrapolation_guard.py`, `e11_seed_spread_rule.py`, `verify_e3_e4.py` (independent check, imports nothing from `src/ours`), other-microscope fetch and scoring, labelling tiles |
-| `results/` | Tables and figures per experiment (guide: `results/README.md`); D2: `e3_seed*/`, `e4_seed*/`; E9: `e9_guard/`; E8: `e8_ensemble/`, `e8b_fixed/` and their `_pairs/`; E11: `e11_seed_spread_rule/`; check reports: `verify/`; cards: `cards/`; raw-beam figure: `e4_figures/`. Probability maps and weights are not stored |
+| `scripts/` | Data checks, boundary diagnostic, inner check, E6 bands, E7, figures (`fig_error_cost_raw.py`: raw beam), `e9_extrapolation_guard.py`, `e11_seed_spread_rule.py`, `e12_seed_agreement_rule.py`, `e14_training_thresholds.py`, `report_tables.py` (per-specimen tables, file IDs), `verify_e3_e4.py` (independent check, imports nothing from `src/ours`), other-microscope fetch and scoring, labelling tiles |
+| `results/` | Tables and figures per experiment (guide: `results/README.md`); D2: `e3_seed*/`, `e4_seed*/`; E9: `e9_guard/`; E8: `e8_ensemble/`, `e8b_fixed/` and their `_pairs/`; E11: `e11_seed_spread_rule/`; E12: `e12_seed_agreement_rule/`; E14: `e14_training_thresholds/`; per-specimen tables and file IDs: `report_tables/`; check reports: `verify/`; cards: `cards/`; raw-beam figure: `e4_figures/`. Probability maps and weights are not stored |
 | `tests/` | Starter tests and tests of `src/ours` |
 | `tools/label_tiles/` | Offline page for a human labelling comparison; self-tested, but no labelling has been done |
 | `VALENCY_LOG.md` | Literature searches and what each changed (Soft Dice Confidence came from one) |
