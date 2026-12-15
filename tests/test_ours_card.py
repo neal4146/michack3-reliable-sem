@@ -1,9 +1,13 @@
 """Checks of ours.card on synthetic blobs: a 1600 x 1000 px card for every decision path
 (1-view accept, 2-view accept with a disagreement tile, 3-view abstain, fusion fallback), with
 and without a reference; no label-derived text without a reference; unacquired views greyed;
-inputs unchanged; any image dtype; the disagreement codes; render_overlay."""
+the predicted error shown as a point estimate; tiles only for the arm's views; no overlapping
+text in the decision log; inputs unchanged; any image dtype; the disagreement codes;
+render_overlay."""
 
 import copy
+import itertools
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -15,6 +19,7 @@ pytest.importorskip("cv2")
 import cv2  # noqa: E402
 from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.text import Text  # noqa: E402
+from matplotlib.transforms import Bbox  # noqa: E402
 
 from ours import card, fuse  # noqa: E402
 from ours.card import Step  # noqa: E402
@@ -124,6 +129,79 @@ def test_decision_is_the_largest_text_and_the_number_is_shown(name, word):
     fraction = SCENARIOS[name]["steps"][-1].fraction
     assert f"carbide area fraction {100 * fraction:.1f} %" in texts(fig)
     assert card.CROP_NOTE in texts(fig)
+
+
+def test_predicted_error_is_shown_as_a_point_estimate():
+    for name in SCENARIOS:
+        fig = card.card_figure(**kwargs(name))
+        e = SCENARIOS[name]["steps"][-1].predicted_error_pp
+        side = "within" if e <= 5 else "above"
+        assert f"predicted error {e:.1f} pp, {side} the 5.0 pp tolerance" in texts(fig)
+        assert not [s for s in texts(fig) if "≤" in s or "<=" in s], name  # not a bound
+
+
+BSE_ARM = ("bse_low", "bse_high")
+REAL_REASONS = ("predicted error 9.38 pp is above 5 pp; requested se_low",
+                "predicted error 8.08 pp is above 5 pp; requested bse_high",
+                "predicted error 7.00 pp is above 5 pp and the arm has no further view; abstained")
+
+
+def bse_log(n_views, last):
+    rows = []
+    for k in range(1, n_views + 1):
+        state = BSE_ARM[:k]
+        fraction = fuse.fuse_views({v: MAPS[v] for v in state}).fraction
+        decision = last if k == n_views else f"request {BSE_ARM[k]}"
+        rows.append(Step(state, fraction, 9.0 - 6.0 * (k - 1), decision, f"plain reason {k}", (1.0, 34.3)[k - 1]))
+    return rows
+
+
+def tile_labels(fig):
+    return sorted(a.get_label() for a in fig.axes if a.get_label().startswith("tile "))
+
+
+def test_arm_gives_tiles_only_to_its_views():
+    one = card.card_figure(roi="r", images={"bse_low": IMAGES["bse_low"]}, maps={"bse_low": MAPS["bse_low"]},
+                           steps=bse_log(1, "request bse_high"), arm=BSE_ARM)
+    assert tile_labels(one) == ["tile bse_high", "tile bse_low", "tile disagreement", "tile fused"]
+    assert "requested next" in axes(one, "tile bse_high").texts[0].get_text()
+    two = card.card_figure(roi="r", images=IMAGES, maps={v: MAPS[v] for v in BSE_ARM}, steps=bse_log(2, "accept"),
+                           arm=BSE_ARM, reference_fraction=0.31, label=LABEL)
+    assert tile_labels(two) == tile_labels(one) and len(axes(two, "tile bse_high").get_images()) == 1
+    default = card.card_figure(**kwargs("1-view accept"))
+    assert tile_labels(default) == ["tile bse_high", "tile bse_low", "tile disagreement", "tile fused", "tile se_low"]
+    assert tile_labels(card.card_figure(**kwargs("1-view accept"), arm=ORDER)) == tile_labels(default)
+    # fewer view tiles: the segmentation group keeps its place and the view legend ends before it
+    assert axes(two, "tile fused").get_position().x0 == pytest.approx(axes(default, "tile fused").get_position().x0)
+    renderer = two.canvas.get_renderer()
+    heading = next(t for t in two.texts if t.get_text() == "Segmentation").get_window_extent(renderer)
+    assert two.legends[0].get_window_extent(renderer).x1 < heading.x0
+
+
+def test_the_final_state_must_be_a_prefix_of_the_arm():
+    kw = kwargs("2-view accept")  # final state bse_low + se_low
+    with pytest.raises(ValueError, match="prefix of the arm"):
+        card.card_figure(**kw, arm=BSE_ARM)
+    with pytest.raises(ValueError, match="prefix of the arm"):
+        card.card_figure(**kw, arm=("bse_low", "se_low", "se_low"))
+
+
+@pytest.mark.parametrize("name", list(SCENARIOS))
+def test_decision_log_text_does_not_overlap(name):
+    kw = kwargs(name, reference=True, notes="synthetic")
+    kw["steps"] = [replace(s, reason=REAL_REASONS[k]) for k, s in enumerate(kw["steps"])]
+    fig = card.card_figure(**kw)
+    renderer = fig.canvas.get_renderer()
+    log_texts = [t for t in axes(fig, "decision log").texts if t.get_text()]
+    boxes = [(t.get_text(), t.get_window_extent(renderer)) for t in log_texts]
+    for (a, box_a), (b, box_b) in itertools.combinations(boxes, 2):
+        both = Bbox.intersection(box_a, box_b)
+        assert both is None or both.width < 0.5 or both.height < 0.5, (a, b)
+    footer = next(t for t in fig.texts if t.get_text().startswith("total cost")).get_window_extent(renderer)
+    assert min(box.y0 for _, box in boxes) > footer.y1  # the table stays above the footer
+    if name == "3-view abstain":  # the state breaks between views only
+        cells = [t.get_text() for t in log_texts]
+        assert "bse_low + se_low" in cells and "+ bse_high" in cells
 
 
 def test_no_label_derived_text_without_a_reference():

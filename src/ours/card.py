@@ -6,6 +6,8 @@ Plain data in, file out: the card takes the decision log as a list of Step rows 
 views' images and probability maps; it does not import the policy or the reliability model.
 The fused map and mask come from ours.fuse on the final state's maps. reference_fraction and
 label are for evaluation cards only; without them the card shows nothing that needs a label.
+The predicted error is shown as the risk model gives it, a point estimate of the error (not
+a bound). The view tiles are the arm's views (default: the preregistered order).
 
 numpy, matplotlib (Agg canvas, no pyplot) and OpenCV only.
 """
@@ -27,7 +29,7 @@ from matplotlib.patheffects import Normal, Stroke
 
 from ours import fuse
 
-ORDER = ("bse_low", "se_low", "bse_high")  # the stop rule's acquisition order
+ORDER = ("bse_low", "se_low", "bse_high")  # default arm: the preregistered acquisition order
 CROP_NOTE = "Area fraction of this crop, not a bulk volume fraction."
 
 WIDTH, HEIGHT, DPI = 1600, 1000, 100  # pixels; all positions below are pixels from the top left
@@ -252,7 +254,7 @@ def _header(fig, renderer, roi, last, tolerance_pp, reference_fraction, evaluati
     e = last.predicted_error_pp
     if _finite(e):
         side = "within" if float(e) <= tolerance_pp else "above"
-        line = f"predicted error ≤ {_pp(e)}, {side} the {tolerance_pp:.1f} pp tolerance"
+        line = f"predicted error {_pp(e)}, {side} the {tolerance_pp:.1f} pp tolerance"  # a point estimate
     else:
         line = f"predicted error n/a; tolerance {tolerance_pp:.1f} pp"
     _text(fig, x, NUM2_Y, line, 19, va="center")
@@ -278,10 +280,11 @@ def _titles(fig, renderer, x, width, title, sub="", active=True):
         _text(fig, x, TILE_TOP - 13, _wrap(sub, width, 13, renderer)[0], 13, va="center", color=colour)
 
 
-def _tiles(fig, renderer, final, shape, images, maps, fusion, truth, costs, last, pixel_size_um):
-    slots = list(final) + [v for v in ORDER if v not in final]
+def _tiles(fig, renderer, final, shape, images, maps, fusion, truth, costs, last, pixel_size_um, order=ORDER):
+    slots = list(final) + [v for v in order if v not in final]
     n = len(slots)
-    tile = min(TILE_MAX, (WIDTH - 2 * MARGIN - n * GAP - GROUP_GAP) / (n + 2))
+    m = max(n, len(ORDER))  # fewer view tiles keep the tile size and the place of the segmentation group
+    tile = min(TILE_MAX, (WIDTH - 2 * MARGIN - m * GAP - GROUP_GAP) / (m + 2))
     bottom = TILE_TOP + tile
     fused = fusion.fused_map is not None
     shown = fusion.fused_map if fused else np.asarray(maps[fuse.REFERENCE], dtype=np.float64)
@@ -335,7 +338,7 @@ def _tiles(fig, renderer, final, shape, images, maps, fusion, truth, costs, last
             note = ""
         _caption(fig, renderer, x, bottom + 8, note, tile)
 
-    x = MARGIN + n * tile + (n - 1) * GAP + GROUP_GAP
+    x = WIDTH - MARGIN - 2 * tile - GAP  # right-aligned: the same place as after three view tiles
     _text(fig, x, GROUP_Y, "Segmentation", 15, weight="bold", va="center")
     ax = _axes(fig, x, TILE_TOP, tile, tile, "tile fused")
     _bare(ax)
@@ -373,11 +376,28 @@ def _tiles(fig, renderer, final, shape, images, maps, fusion, truth, costs, last
                labelspacing=0.3)
 
 
+def _state_lines(state, max_px, renderer, size=14, max_lines=2) -> list[str]:
+    """The views of a state joined by ' + ', broken only between views (a continued line starts
+    with '+'), so no view name is split; plain word wrap if that does not fit."""
+    lines, current = [], ""
+    for v in state:
+        trial = f"{current} + {v}" if current else v
+        if current and _width(trial, size, renderer) > max_px:
+            lines.append(current)
+            current = f"+ {v}"
+        else:
+            current = trial
+    lines.append(current)
+    if len(lines) > max_lines or any(_width(x, size, renderer) > max_px for x in lines):
+        return _wrap(" + ".join(state), max_px, size, renderer, max_lines)
+    return lines
+
+
 def _log(fig, renderer, steps, reference_fraction):
-    cols = [("step", 55), ("views acquired", 205), ("fraction", 100), ("predicted error", 165)]
+    cols = [("step", 55), ("views acquired", 225), ("fraction", 100), ("predicted error", 165)]
     if reference_fraction is not None:
         cols.append(("actual error", 135))
-    cols += [("decision", 215), ("reason", 0), ("cost so far", 120)]
+    cols += [("decision", 205), ("reason", 0), ("cost so far", 120)]
     full = WIDTH - 2 * MARGIN
     widths = [w or full - sum(c[1] for c in cols) for _, w in cols]
     xs = np.cumsum([0] + widths[:-1])
@@ -398,7 +418,8 @@ def _log(fig, renderer, steps, reference_fraction):
             cells.append(_pp(abs(float(s.fraction) - float(reference_fraction)) * 100)
                          if _finite(s.fraction) else "n/a")
         cells += [str(s.decision), str(s.reason), f"{float(s.cost_units):.1f}" if _finite(s.cost_units) else "n/a"]
-        wrapped = [_wrap(c, w - 12, 14, renderer, 2, "bold" if j == jd else "normal")
+        wrapped = [_state_lines(s.state, w - 12, renderer) if j == 1
+                   else _wrap(c, w - 12, 14, renderer, 2, "bold" if j == jd else "normal")
                    for j, (c, w) in enumerate(zip(cells, widths))]
         row = max(len(w) for w in wrapped) * line + 10
         if k % 2 == 0:
@@ -433,19 +454,26 @@ def _footer(fig, renderer, steps, fusion, notes):
 
 def card_figure(*, roi: str, images: dict, maps: dict, steps: list, tolerance_pp: float = 5.0,
                 reference_fraction: float | None = None, label: np.ndarray | None = None,
-                pixel_size_um: float | None = None, notes: str = "", view_costs: dict | None = None) -> Figure:
+                pixel_size_um: float | None = None, notes: str = "", view_costs: dict | None = None,
+                arm: tuple | None = None) -> Figure:
     """The card as a matplotlib Figure (Agg canvas attached), for render_card or inspection.
 
     The final state is steps[-1].state; it must start with bse_low and every view in it needs
-    an image and a map of one 2-D shape. Views not in it are drawn as greyed tiles.
-    view_costs (optional, low-view units) labels those tiles with what they would have cost;
-    acquired views' costs come from the rise in cost_units in the log. label is taken to be on
-    the bse_low grid (nonzero = carbide)."""
+    an image and a map of one 2-D shape. arm (optional): the ordered views the rule could
+    acquire; only they get tiles, and the final state must be a prefix of it. Without it the
+    tiles are the preregistered order ORDER (and any other view of the final state). Views of
+    the arm not in the final state are drawn as greyed tiles. view_costs (optional, low-view
+    units) labels those tiles with what they would have cost; acquired views' costs come from
+    the rise in cost_units in the log. label is taken to be on the bse_low grid (nonzero =
+    carbide)."""
     if not steps:
         raise ValueError("steps is empty: the card needs at least one row of the decision log")
     final = tuple(steps[-1].state)
     if not final or final[0] != fuse.REFERENCE:
         raise ValueError(f"the final state {final} must start with {fuse.REFERENCE}")
+    order = ORDER if arm is None else tuple(arm)
+    if arm is not None and (len(set(order)) != len(order) or order[:len(final)] != final):
+        raise ValueError(f"the final state {final} must be a prefix of the arm {order} (no repeated views)")
     missing = [v for v in final if v not in images or v not in maps]
     if missing:
         raise ValueError(f"no image or map for acquired view(s) {missing}")
@@ -463,7 +491,7 @@ def card_figure(*, roi: str, images: dict, maps: dict, steps: list, tolerance_pp
     renderer = FigureCanvasAgg(fig).get_renderer()
     _header(fig, renderer, roi, steps[-1], tolerance_pp, reference_fraction,
             reference_fraction is not None or label is not None)
-    _tiles(fig, renderer, final, shape, images, maps, fusion, truth, costs, steps[-1], pixel_size_um)
+    _tiles(fig, renderer, final, shape, images, maps, fusion, truth, costs, steps[-1], pixel_size_um, order)
     _log(fig, renderer, steps, reference_fraction)
     _footer(fig, renderer, steps, fusion, notes)
     return fig
@@ -471,11 +499,12 @@ def card_figure(*, roi: str, images: dict, maps: dict, steps: list, tolerance_pp
 
 def render_card(path, *, roi: str, images: dict, maps: dict, steps: list, tolerance_pp: float = 5.0,
                 reference_fraction: float | None = None, label: np.ndarray | None = None,
-                pixel_size_um: float | None = None, notes: str = "", view_costs: dict | None = None) -> None:
+                pixel_size_um: float | None = None, notes: str = "", view_costs: dict | None = None,
+                arm: tuple | None = None) -> None:
     """Write the region card as a 1600 x 1000 px PNG (see card_figure)."""
     fig = card_figure(roi=roi, images=images, maps=maps, steps=steps, tolerance_pp=tolerance_pp,
                       reference_fraction=reference_fraction, label=label, pixel_size_um=pixel_size_um,
-                      notes=notes, view_costs=view_costs)
+                      notes=notes, view_costs=view_costs, arm=arm)
     fig.savefig(path, dpi=DPI, facecolor="white")
 
 
