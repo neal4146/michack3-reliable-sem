@@ -7,6 +7,11 @@ Small tables and figures only; probability maps, checkpoints and raw data are no
 - `e3/`: E3, the reliability check (four states, three seeds).
 - `e4/`: E4, the preregistered stop rule. `e4_bse_low_bse_high/`: the BSE-only arm (deviation D1 in PREREGISTRATION.md).
 - `e4_figures/`: error against raw beam (dwell × pixels, relative to the fast scan) for both stop-rule orders.
+- `e3_seed1/`, `e3_seed2/`, `e4_seed1/`, `e4_seed1_bse_low_bse_high/`, `e4_seed2/`, `e4_seed2_bse_low_bse_high/`: D2, the matched-seed replication of E3 and E4 (risk models refitted on the inner models of seeds 1 and 2).
+- `e9_guard/`: E9 (post hoc), the extrapolation guard on the stop rule.
+- `verify/`: an independent re-implementation of E3 and E4 (primary and D2) that imports nothing from `src/ours/`; every check passes.
+- `e8_ensemble/`, `e8b_fixed/`, `e8_ensemble_pairs/`, `e8b_fixed_pairs/`: E8 and E8b, the seed ensemble with a fitted check, and their two-seed versions (code: `src/ours/ensemble.py`).
+- `e11_seed_spread_rule/`: E11 (post hoc), the seed-spread rule with nothing fitted, tested on the other-microscope images.
 - `e6/`, `e6_bands/`: E6, false carbide by true phase, and error near label edges at several band widths.
 - `e7/`: E7, dwell rescue analysis.
 - `cards/`: one card per region and run from the measure tool (`src/ours/measure.py`); `cards/INDEX.md` lists them.
