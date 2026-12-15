@@ -54,3 +54,13 @@ A second short script reads only the saved per-field rows of the 12 fields and r
 ## Status
 
 Post hoc exploration; reported whatever it shows. It changes no preregistered analysis and does not replace the primary analysis, D2 or E11. Errors shared by all three trainings and both dwells (the Q980_9h_AC Overview under-call) are invisible to this rule; the near-miss list shows how close they come.
+
+## After the run (added 2026-12-15 12:15 EST)
+
+Computed once at 12:05 EST by `scripts/e12_seed_agreement_rule.py` -> `results/e12_seed_agreement_rule/`, sets in the order (a), (b), (c). Before applying the rule the script checked that the control's fusion, called as in E12, reproduces all 36 per-seed fused estimates of `results/e3`, and that the 13 earlier comparison rows recomputed from the repository match the values reported before; both passed. The inner rows needed no GPU (cached estimates in the three `calibration.csv` files). After all files had been written, the final console print failed on the τ character (Windows cp1252 console); the print was then fixed (`sys.stdout.reconfigure(errors="replace")`), and nothing was recomputed. The rule was run once.
+
+- 12 fields, τ = 2.5 pp: no wrong accept, coverage 1.00, forced-answer error 1.97 pp, raw beam 7.25 x, 3 slow scans (AsCast_Detail_Nital, AsCast_Overview_Nital, Q980_9h_AC_Detail_Nital; all three accepted after the slow scan within 1.7 pp). Sweep 1.0-4.0 pp: no wrong accept at any τ; coverage 0.75 at τ ≤ 1.5, 0.92 at 2.0, 1.00 from 2.5; nothing changes between 2.5 and 4.0.
+- Near misses on the 12 fields (accepted 3-5 pp off), at the fast scan: Q980_9h_AC_Overview_Nital −4.69, AsCast_Detail_Vilella −4.04 (from τ = 2.0), Q980_9h_AC_Overview_Vilella −4.00 pp.
+- Other microscopes, 35 fast BSE images, two-step: no wrong accept for τ ≤ 3.0; 2 at 3.5 and 3 at 4.0. At 2.5: coverage 0.77, 16 slow scans, raw beam 7.21 x; 7 of the 10 fast-scan failures abstained and 3 accepted after the slow scan within 5 pp; 9 near misses among 27 accepted. Single image, step 1 only, at 2.5: 0 of 35, 1 of 71, 9 of 189 wrong accepts, the same counts as E11.
+- Inner rows: 2 wrong accepts at every τ (the shared Q980_9h_AC Overview under-call, −5.26 and −5.36 pp), 3 from τ = 3.5.
+- `scripts/e12_verify.py` (plain pandas, reads only `main_fields_rows.csv`): decisions and integers identical, floats identical at 2 decimals, largest difference 8.9e-16.

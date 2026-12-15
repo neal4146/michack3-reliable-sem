@@ -12,6 +12,7 @@ Small tables and figures only; probability maps, checkpoints and raw data are no
 - `verify/`: an independent re-implementation of E3 and E4 (primary and D2) that imports nothing from `src/ours/`; every check passes.
 - `e8_ensemble/`, `e8b_fixed/`, `e8_ensemble_pairs/`, `e8b_fixed_pairs/`: E8 and E8b, the seed ensemble with a fitted check, and their two-seed versions (code: `src/ours/ensemble.py`).
 - `e11_seed_spread_rule/`: E11 (post hoc), the seed-spread rule with nothing fitted, tested on the other-microscope images.
+- `e12_seed_agreement_rule/`: E12 (post hoc), a two-step stop rule with nothing fitted: accept when the three trainings' fractions agree within τ (range), otherwise take the slow BSE and accept the fused estimate if they then agree, else abstain; τ swept from 1 to 4 pp on the inner rows, the other-microscope images and the 12 fields (code: `scripts/e12_seed_agreement_rule.py`; `verify.md` is an independent recomputation of the 12-field numbers by `scripts/e12_verify.py`).
 - `e6/`, `e6_bands/`: E6, false carbide by true phase, and error near label edges at several band widths.
 - `e7/`: E7, dwell rescue analysis.
 - `cards/`: one card per region and run from the measure tool (`src/ours/measure.py`); `cards/INDEX.md` lists them.
