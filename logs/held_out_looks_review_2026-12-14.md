@@ -160,3 +160,5 @@ Looks made by the diagnostics and robustness work (not by the review above), lis
 What this affects: the E3 feature choice was made after item 2 had been seen, so any statement that a feature "ranks error well" on the other microscopes is post hoc. Running the stop rule on the other-microscope images is a post-hoc check, not an independent test.
 
 `scripts/boundary_profile.py` (20:20 EST) uses labels and slow-scan images only, no model output, so it is not a look at held-out results.
+
+Correction (15 Dec, 01:40 EST): in item 3 of the addendum above, file 190 is a fast BSE image of Q980_9h_AC_Detail_Vilella (per `results/other_sem/roi_results.csv`), not AsCast_Detail_Vilella. Its scores (43rd percentile of TTA spread, 75th of uncertain share) mean it was not strongly flagged.
