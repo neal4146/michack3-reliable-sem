@@ -31,6 +31,8 @@ Earlier rows are recomputed from `results/e4_bse_low_bse_high`, `results/e4_seed
 | 3.5 | 0 | 1.00 | 1.97 | 1.97 | 7.25 | 3 | 9 / 3 / 0 | 3 |
 | 4.0 | 0 | 1.00 | 1.97 | 1.97 | 7.25 | 3 | 9 / 3 / 0 | 3 |
 
+How close the zero is (added by hand on 15 Dec after the run, from `main_fields_rows.csv`, `other_sem_fast_bse_rows.csv` and `inner_rows.csv`; not written by the script): the largest error among accepted fields is 4.69 pp at τ = 2.5 pp (and at every τ; Q980_9h_AC_Overview_Nital, fast scan), so "0 wrong accepts" holds by 0.31 pp, under 1 pp. On the inner rows the same rule makes 2 wrong accepts at every τ up to 3.0, from an error all three trainings share. On the other-microscope fast BSE images the largest accepted error is 4.94 pp for every τ up to 3.0 (files 602+601, VEGA3 XMH, Q980_9h_AC_Overview_Nital, after the slow scan).
+
 ## 12 held-out fields, per field, τ = 2.5 pp
 
 | Specimen | Field | Fast range (pp) | Fast error (pp) | Decision | Fused range (pp) | Final error (pp) |
