@@ -115,6 +115,28 @@ The refitted check makes at least 1 wrong accept at every threshold; the range m
 
 Files: `results/e10/`, `e2/`, `e7/`, `e3/`, `e6/`, `e1/`. IoU of the fast BSE mask is 0.851 (seed 0), limited by view-to-label offsets of up to about 20 px that the challenge author confirmed are in the source data; so we lead with the fraction error.
 
+### 2.4 E15 (post hoc): trained with extra images
+
+> **An add-on, not a replacement.** Everything above is trained on the 48 starter images only. It stays the headline and is the starter-only comparison the challenge author asked for.
+>
+> On 15 Dec the challenge author allowed extra images from the full dataset, as long as every view of the held-out specimen stays out of training and tuning. E15 retrains the nine outer models with the same settings and adds the Helios G4 PFIB and Zeiss Gemini images (BSE and SE, 10 kV, fast and slow) of each fold's two training specimens. That is 64, 62 and 62 images per fold (94 in all), and they make up half of every batch. No view of the held-out specimen, no VEGA3 image and no InLens image was used. The code refuses a held-out view when it builds the list, when it loads an image and before it predicts. The choices were written before training (`logs/e15_choices_before_run.md`), and the list of images is in `results/e15_extra_images/extra_images.csv`.
+>
+> | Same 12 held-out fields | Starter-only | E15 |
+> |---|---|---|
+> | Fast BSE error, seeds 0 / 1 / 2 (pp) | 3.09 (2.43 / 3.24 / 3.60) | 2.13 (2.41 / 2.13 / 1.85) |
+> | Slow BSE error, mean of three (pp) | 1.18 | 1.54 |
+> | E12 at τ = 2.5 pp: wrong accepts | 0/12 | 0/12 |
+> | E12: accepted | 12/12 | 11/12 |
+> | E12: error, all fields (pp) | 1.97 | 1.78 |
+> | E12: beam (× fast) and slow scans | 7.25, 3 | 3.08, 1 |
+> | E12: largest accepted error (pp) | 4.69 | 4.66 |
+>
+> The E15 rule makes no wrong accept on the 12 fields at any τ from 1.0 to 4.0 pp. Two fields that needed the slow scan before now agree at the fast scan: AsCast_Overview_Nital (range 6.83 → 1.09 pp, error −1.98 pp) and Q980_9h_AC_Detail_Nital (6.43 → 0.58 pp, +0.09 pp). AsCast_Detail_Nital disagrees more (10.42 pp) and is abstained after the slow scan, although its fused error is +0.53 pp. The three near misses are the same fields as before (−4.23, −4.66 and −3.21 pp), so the shared-error floor is still there.
+>
+> **Other microscopes** (35 fast BSE images, τ = 2.5 pp, starter-only → E15). All 35: wrong accepts 0 → 2, accepted 27 → 32, error 5.13 → 3.55 pp. Both wrong accepts are Q980_9h_AC_Overview_Vilella, accepted at the fast scan: VEGA3 −7.90 pp and Zeiss −7.26 pp. They are there at every τ. **VEGA3**, the only instrument E15 never saw (11 images): 0 → 1 wrong accept, 8 → 9 accepted, error 10.57 → 6.51 pp. **PFIB and Zeiss** (24 images) are now instruments the models were trained on, so these rows test only a new specimen: 0 → 1 wrong accept, 19 → 23 accepted, 2.64 → 2.20 pp.
+>
+> The extra images make the fast BSE read better and cut the slow scans. On the other microscopes they also make the three trainings agree on an error they share, and the rule cannot catch that. Slow-scan single-view errors got worse (slow BSE 1.18 → 1.54 pp, slow SE 2.19 → 3.03 pp). The evaluation code reproduces the starter-only fractions exactly on a starter-only model, and a separate pandas script recomputes the E12 headline (match). Details: `results/e15_extra_images/summary.md`.
+
 ## 3. How we got to E12
 
 BSE-only order, budget B100 unless stated; seeds 0, 1, 2, or one value for rules that use all three trainings.
@@ -192,7 +214,7 @@ E13 tried to separate dwell from etchant by adding simulated noise to the slow s
 
 **Public times.** First push 15 Dec 00:57:44 EST, after E1–E4. The pre-run notes of D2, E8, E9 and E11 were pushed at 11:36 EST, after those runs. The E12 note was committed at 11:59 EST, before the run, and pushed with the results at 14:54 EST. The E13 and E14 notes were first pushed at 15:26:44 EST, after both runs (E14 at 15:11, E13 at 15:18–15:20). Before a push, times rest on local records.
 
-**Deviations.** D1 and D2 are in `PREREGISTRATION.md`; P2 and P3 (E8) are proposals in `logs/proposed_deviations.md`; E9 and E11–E14 are post hoc, each with a note written before its run.
+**Deviations.** D1 and D2 are in `PREREGISTRATION.md`; P2 and P3 (E8) are proposals in `logs/proposed_deviations.md`; E9 and E11–E15 are post hoc, each with a note written before its run.
 
 **What had been seen before E12** (`logs/e12_choices_before_run.md`): the per-field, per-seed errors (printed 14 Dec 19:34 EST; seed ranges can be read off them); E3–E11, including E11's seed spreads on all three data sets; a local research note (14 Dec, 23:47 EST) that named 2.5 pp "for example"; a print of the per-seed estimates at about 11:55 EST on 15 Dec. So τ = 2.5 pp is not pre-specified, and on these 12 fields E12 is a description, not a test.
 
@@ -203,16 +225,16 @@ E13 tried to separate dwell from etchant by adding simulated noise to the slow s
 - Only the as-cast Detail fields show a deep dark band at the label edge in the slow BSE image (dips of 158 and 105 grey levels; `results/boundary/dip_table.md`). An etch groove would fit the AsCast_Detail_Vilella under-call but is not proven. The cause of the Q980_9h_AC Overview under-call is open.
 - **The three fields that needed a slow scan are all Nital fields** (0.3 µs): fast ranges 4.32, 6.43 and 6.83 pp. The largest range among the six Vilella fields (0.5 µs) is 1.81 pp. Dwell and etchant are confounded here.
 - Two trainings crashed and resumed (`logs/queue_errors.log`).
-- Not done: the optional signed-bias correction; the fitted rule on the other microscopes; E12 in the one-field tool; correcting the view-to-label offsets; training on the extra views of the training specimens, which the challenge author confirmed on 15 Dec is allowed.
+- Not done: the optional signed-bias correction; the fitted rule on the other microscopes; E12 in the one-field tool; correcting the view-to-label offsets. Training with extra images of the training specimens, which the challenge author confirmed on 15 Dec is allowed, was done afterwards as E15 (§2.4, post hoc).
 
 ## 8. What existed before the event, and the files used
 
 - The U-Net training script and the idea of a learned reliability check come from Neal's earlier public nanowire project, `github.com/neal4146/nanowire-segmentation`; inherited settings are marked "NW" in `PREREGISTRATION.md` §4. No nanowire data, labels or weights are used.
 - ImageNet encoder weights; the starter code (`src/reliable_sem/`, unchanged) and baselines; the HCCI SEM dataset.
 
-The 12 primary models were trained on Mon 14 Dec, 16:50–19:08 EST, the evening before the official start, by the team's decision; the six D2 inner models on 15 Dec, 01:07–02:21 EST (`logs/training_log.csv`).
+The 12 primary models were trained on Mon 14 Dec, 16:50–19:08 EST, the evening before the official start, by the team's decision; the six D2 inner models on 15 Dec, 01:07–02:21 EST (`logs/training_log.csv`); the nine E15 models on 15 Dec, 15:47–17:45 EST (`logs/e15_training_log.csv`).
 
-All models were trained on the 48 starter images only (`data/selection.csv`; file IDs 231–240, 267–276, 303–312, 627–636, 663–672 and 699–708, of which the starter takes 8 each). A fold trains on 32 images of two specimens and never sees the third. The 189 other-microscope images (`results/other_sem/downloads.csv`) were used for testing only. Every ID by field and view: `results/report_tables/tables.md`.
+All models except the nine E15 models were trained on the 48 starter images only (`data/selection.csv`; file IDs 231–240, 267–276, 303–312, 627–636, 663–672 and 699–708, of which the starter takes 8 each). A fold trains on 32 images of two specimens and never sees the third. The 189 other-microscope images (`results/other_sem/downloads.csv`) were used for testing only, except in E15, whose folds also trained on the 62–64 PFIB and Zeiss BSE/SE images of their two training specimens (`results/e15_extra_images/extra_images.csv`). Every ID by field and view: `results/report_tables/tables.md`.
 
 ## 9. Assumptions and limits
 

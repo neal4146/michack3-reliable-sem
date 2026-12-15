@@ -132,3 +132,15 @@ python scripts/e13_dwell_verify.py           # independent check of the E13 tabl
 ```
 
 `scripts/e13_dwell.py --stage main` runs only if the validation passes; it did not (`results/e13_dwell/summary.md`).
+
+## Added later: E15 (post hoc, trained with extra images)
+
+Needs the other-microscope images in `data/other_sem/raw/` (`scripts/other_sem_fetch.py`) and a GPU for the first two steps. Run with `-I`, because the fetched images are untrusted files.
+
+```
+python -I -u scripts/e15_queue.py                       # 9 outer models, one at a time -> runs_e15/, logs/e15_training_log.csv
+python -I -u scripts/e15_evaluate.py --check-starter    # the evaluation code on a starter-only model (needs runs/) -> results/e15_extra_images/starter_check.md
+python -I -u scripts/e15_evaluate.py                    # fractions only, no maps -> results/e15_e1, e15_e12/heldout.csv, e15_other_sem
+python -I scripts/e15_summary.py                        # tables next to the starter-only numbers, E12 rule and sweep
+python -I scripts/e15_check.py                          # separate pandas recomputation of the E12 headline -> results/e15_e12/check.md
+```
