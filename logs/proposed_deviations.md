@@ -19,3 +19,7 @@ Written 2026-12-15 00:10 EST (05:10 UTC).
 - Why it is an extension, not a change: no preregistered analysis, setting or prediction is altered; the challenge allows other views of the archive, and the file list (`results/other_sem/selection.csv`) was fixed before any file was fetched or scored.
 - Limits: same specimens, fields and labels as the main test, so only the instrument is new. It is a robustness check, not an independent test. Its feature-against-error correlations were seen before the E3 choices were fixed (see the addendum in `logs/held_out_looks_review_2026-12-14.md`).
 - Status: done; reporting it as a disclosed extension needs Neal's approval like P1.
+
+### P1 status: approved
+
+Approved by Neal on 2026-12-15 00:46 EST (2026-12-15 05:46 UTC), before E3 or E4 had been run on challenge data (`results/e3` and `results/e4` did not exist). Entered in PREREGISTRATION.md as deviation D1.

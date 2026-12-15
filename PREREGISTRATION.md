@@ -107,4 +107,11 @@ Default: the plain bound "largest cross-fitted error seen on the training specim
 
 ## Deviations
 
-None yet.
+Sections 1 to 11 are unchanged since the hash recorded on Mon 14 Dec 2026, 16:49 EST (`logs/prereg_sha256.txt`, commit `dbf4c5f`). Only this section has been edited since.
+
+**D1. Second arm for the stop rule: BSE only.** Approved by Neal on Tue 15 Dec 2026, 00:46 EST (05:46 UTC).
+
+- What: beside the preregistered order (`bse_low` -> `se_low` -> `bse_high` -> abstain), which stays the primary analysis, we report a second arm `bse_low` -> `bse_high` -> abstain, with the same tolerance, risk-model form and per-fold fitting. The reliability check therefore also scores the state `bse_low + bse_high`.
+- Why: on the as-cast specimen the outer models over-call carbide in `se_low` (held-out error 7.08, 14.96 and 14.08 pp for seeds 0, 1, 2), so the preregistered order can pay for an SE image that makes the estimate worse.
+- When, against what had been seen: proposed Mon 14 Dec, 19:41 EST (`logs/proposed_deviations.md`, P1), after E1 and the seed spread and before any fusion result. Approved after E2 (fusion) had been seen, and before the reliability check (E3) or the stop rule (E4) had been run on challenge data.
+- Status of the evidence: this arm is post hoc with respect to the single-view and fusion results and is labelled so wherever it is reported. Claims about the preregistered rule come from the preregistered order only.
