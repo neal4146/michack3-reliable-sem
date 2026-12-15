@@ -85,3 +85,11 @@ PFIB and Zeiss are no longer new instruments for E15: the models have seen both 
 ## Stop conditions
 
 Stop and report if: training is not done by Wed 16 Dec 12:00 EST; free disk falls under 2 GB; or a run crashes a second time (one resume from its checkpoint is allowed per run). If a usage limit hits, write `logs/e15_resume_note.md` and continue after the reset.
+
+## After the run (added 2026-12-15, after 18:00 EST)
+
+- Code committed at 15:54:09 EST as `1097ce4`, while the first model trained; the two files that shape training (`scripts/e15_extra_images.py`, `scripts/e15_train_extra.py`) were not changed after the first run started (their SHA256 is in each run's `e15_extra.json`).
+- Training: 9 runs, 15:47:52-17:45:38 EST, one at a time, 10.4-14.3 minutes each, one session each, no crash (`logs/e15_training_log.csv`, `logs/e15_queue_stdout.log`; no `e15_queue_errors.log` was written). Free disk stayed above 4.6 GB. Only `final.pt` is kept per run.
+- Before any E15 model was evaluated, the evaluation code was run on the starter-only model outer_AsCast seed 0: 98 of 98 fractions equal the saved starter-only ones exactly, fusion modes identical (`results/e15_extra_images/starter_check.md`). The E12 driver, fed the starter-only inputs, reproduced all 350 saved starter-only sweep numbers.
+- Evaluation at about 17:54 EST; tables written once. Afterwards only a wording fix ("1 slow scans") in `scripts/e15_summary.py`; the tables were rebuilt and no number changed. The pandas check (`results/e15_e12/check.md`) matches.
+- Result in one line: fast BSE error 3.09 -> 2.13 pp; E12 at τ = 2.5 pp 0 wrong accepts, 11/12 accepted, 1.78 pp, 3.08 x beam; on the other microscopes 2 wrong accepts at every τ (one VEGA3, one Zeiss, both Q980_9h_AC_Overview_Vilella), where the starter-only models had none up to 3.0 pp. Details: `results/e15_extra_images/summary.md`.

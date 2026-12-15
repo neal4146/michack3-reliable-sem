@@ -434,7 +434,7 @@ def main() -> int:
           "## 12 held-out fields: τ sweep", "", *side_by_side(sweep, starter_sweep, "main", "all"), "",
           f"At τ = {NAMED} pp, E15: {int(m_named.wrong_accepts)} wrong accepts, coverage {m_named.coverage:.2f}, error "
           f"{m_named.mae_all_pp:.2f} pp (all fields), raw beam {m_named.raw_beam:.2f} x fast, {int(m_named.slow_scans)} slow "
-          f"scans. Largest accepted error: " + (f"{largest['error_pp']:.2f} pp ({largest['roi']}, "
+          f"scan{'' if int(m_named.slow_scans) == 1 else 's'}. Largest accepted error: " + (f"{largest['error_pp']:.2f} pp ({largest['roi']}, "
                                                 f"{'fast' if largest['stage'] == 1 else 'after slow'})" if largest else "none")
           + ".", "", f"## 12 held-out fields, per field, τ = {NAMED} pp", "",
           "| Field | Fast range (pp), starter-only / E15 | Decision, starter-only / E15 | Final error (pp), starter-only / E15 |",
