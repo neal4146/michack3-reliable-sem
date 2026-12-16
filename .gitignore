@@ -23,3 +23,8 @@ runs/
 runs_e15/
 cache/
 data/other_sem/
+
+# experiments E16 to E19: weights and downloaded images stay local
+runs_e16/
+runs_e17/
+data/e19/
