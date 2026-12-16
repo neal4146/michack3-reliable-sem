@@ -1,6 +1,6 @@
 # How to reproduce every result
 
-Moved here from section 4 of the earlier README draft (commit `66fe28f`), unchanged, so that `README_ENTRY_DRAFT.md` can stay short. Section references below (§2, §5) are to that earlier draft. Commands added after it was written are at the end.
+Moved here from section 4 of the earlier README draft (commit `66fe28f`), unchanged, so that `README.md` can stay short. Section references below (§2, §5) are to that earlier draft. Commands added after it was written are at the end.
 
 Run everything from the repository root. On Windows, use `.venv\Scripts\python.exe` for `python`. Only training, the prediction cache and the other-microscope check need a GPU; everything else runs on a CPU from the cached probability maps.
 
