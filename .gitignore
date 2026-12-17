@@ -28,3 +28,12 @@ data/other_sem/
 runs_e16/
 runs_e17/
 data/e19/
+
+# large check images of E21 (scripts/e21_count_both_ways.py writes them again)
+results/e21_count_both_ways/overlays/
+
+# trained models for the GitHub release, hard links to runs/ (uploaded by hand; listed in weights_manifest.json)
+release/
+
+# outputs of notebooks/02_try_our_method.ipynb
+results/try_our_method/
