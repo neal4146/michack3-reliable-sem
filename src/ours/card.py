@@ -237,12 +237,23 @@ def _verdict(kind: str, error_pp: float, tolerance_pp: float) -> str:
     return f"{'right' if right else 'wrong'} decision: {did}, actual error {where} tolerance"
 
 
-def _header(fig, renderer, roi, last, tolerance_pp, reference_fraction, evaluation):
+def _banner(fig, renderer, region_text, right, text):
+    """A one-line note between the region name and the right edge (or the evaluation box)."""
+    left = region_text.get_window_extent(renderer).x1 + 30
+    if text and right - left > 100:
+        _text(fig, right, REGION_Y, _wrap(text, right - left, 13, renderer, weight="bold")[0], 13, ha="right",
+              va="center", color="#7A3D00", weight="bold")
+
+
+def _header(fig, renderer, roi, last, tolerance_pp, reference_fraction, evaluation, banner=""):
     kind = _kind(last.decision)
-    _text(fig, MARGIN, REGION_Y, f"region {roi}", 20, weight="bold", va="center")
+    title = _text(fig, MARGIN, REGION_Y, f"region {roi}", 20, weight="bold", va="center")
+    right = WIDTH - MARGIN
     if evaluation:
-        _text(fig, WIDTH - MARGIN, REGION_Y, "evaluation card: reference shown", 14, ha="right", va="center",
-              bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=INK, ls="--", lw=1.2))
+        box = _text(fig, WIDTH - MARGIN, REGION_Y, "evaluation card: reference shown", 14, ha="right", va="center",
+                    bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=INK, ls="--", lw=1.2))
+        right = box.get_window_extent(renderer).x0 - 24
+    _banner(fig, renderer, title, right, banner)
     words = str(last.decision).split()
     big = " ".join([words[0].upper()] + words[1:]) if words else "NO DECISION"
     pad = 0.25 * 46 * DPI / 72
@@ -455,7 +466,7 @@ def _footer(fig, renderer, steps, fusion, notes):
 def card_figure(*, roi: str, images: dict, maps: dict, steps: list, tolerance_pp: float = 5.0,
                 reference_fraction: float | None = None, label: np.ndarray | None = None,
                 pixel_size_um: float | None = None, notes: str = "", view_costs: dict | None = None,
-                arm: tuple | None = None) -> Figure:
+                arm: tuple | None = None, banner: str = "") -> Figure:
     """The card as a matplotlib Figure (Agg canvas attached), for render_card or inspection.
 
     The final state is steps[-1].state; it must start with bse_low and every view in it needs
@@ -465,7 +476,7 @@ def card_figure(*, roi: str, images: dict, maps: dict, steps: list, tolerance_pp
     the arm not in the final state are drawn as greyed tiles. view_costs (optional, low-view
     units) labels those tiles with what they would have cost; acquired views' costs come from
     the rise in cost_units in the log. label is taken to be on the bse_low grid (nonzero =
-    carbide)."""
+    carbide). banner (optional): a one-line note at the top right, e.g. which rule decided."""
     if not steps:
         raise ValueError("steps is empty: the card needs at least one row of the decision log")
     final = tuple(steps[-1].state)
@@ -490,7 +501,7 @@ def card_figure(*, roi: str, images: dict, maps: dict, steps: list, tolerance_pp
     fig = Figure(figsize=(WIDTH / DPI, HEIGHT / DPI), dpi=DPI, facecolor="white")
     renderer = FigureCanvasAgg(fig).get_renderer()
     _header(fig, renderer, roi, steps[-1], tolerance_pp, reference_fraction,
-            reference_fraction is not None or label is not None)
+            reference_fraction is not None or label is not None, banner)
     _tiles(fig, renderer, final, shape, images, maps, fusion, truth, costs, steps[-1], pixel_size_um, order)
     _log(fig, renderer, steps, reference_fraction)
     _footer(fig, renderer, steps, fusion, notes)
@@ -500,12 +511,346 @@ def card_figure(*, roi: str, images: dict, maps: dict, steps: list, tolerance_pp
 def render_card(path, *, roi: str, images: dict, maps: dict, steps: list, tolerance_pp: float = 5.0,
                 reference_fraction: float | None = None, label: np.ndarray | None = None,
                 pixel_size_um: float | None = None, notes: str = "", view_costs: dict | None = None,
-                arm: tuple | None = None) -> None:
+                arm: tuple | None = None, banner: str = "") -> None:
     """Write the region card as a 1600 x 1000 px PNG (see card_figure)."""
     fig = card_figure(roi=roi, images=images, maps=maps, steps=steps, tolerance_pp=tolerance_pp,
                       reference_fraction=reference_fraction, label=label, pixel_size_um=pixel_size_um,
-                      notes=notes, view_costs=view_costs, arm=arm)
+                      notes=notes, view_costs=view_costs, arm=arm, banner=banner)
     fig.savefig(path, dpi=DPI, facecolor="white")
+
+
+# ------------------------------------------------- agreement-rule card
+
+
+AGREE_ARM = ("bse_low", "bse_high")
+VOTE_ALL, VOTE_NONE, VOTE_SOME = "#4D4D4D", "#EBEBEB", ("#0072B2", "#E69F00", "#CC79A7", "#009E73")
+SEED_MARKERS = ("o", "s", "^", "D", "v")
+LIMIT_GREY = "#9A9A9A"
+
+
+@dataclass
+class ReadingStep:
+    """One step of the agreement rule's log (ours.agreement): the trainings' readings of a state."""
+
+    state: tuple  # views acquired so far, e.g. ("bse_low", "bse_high")
+    readings: tuple  # one fraction (0..1) per training, in seed order
+    estimate: float  # mean of the readings
+    range_pp: float  # max - min of the readings, pp
+    decision: str  # "accept", "request <view>" or "abstain"
+    reason: str  # plain words
+    cost_units: float  # beam so far, fast-scan units (1 = one bse_low image)
+
+
+def training_maps(seed_maps, final) -> tuple[list, np.ndarray]:
+    """Per training, the fusion (ours.fuse) of its maps of the final state; and, for display
+    only, the mean over the trainings of their final maps on the bse_low grid (each training's
+    fused map, or its bse_low map where an alignment failed). seed_maps: view -> one map per
+    training, in seed order."""
+    n = len(seed_maps[fuse.REFERENCE])
+    fusions = [fuse.fuse_views({v: seed_maps[v][k] for v in final}) for k in range(n)]
+    finals = [f.fused_map if f.fused_map is not None else np.asarray(seed_maps[fuse.REFERENCE][k], np.float64)
+              for k, f in enumerate(fusions)]
+    return fusions, np.mean(finals, axis=0)
+
+
+def votes(fusions, seed_maps) -> np.ndarray:
+    """Per pixel of the bse_low grid, how many trainings mark carbide (p > 0.5) in their final map."""
+    masks = [(f.fused_map if f.fused_map is not None else np.asarray(seed_maps[fuse.REFERENCE][k], np.float64))
+             > fuse.THRESHOLD for k, f in enumerate(fusions)]
+    return np.sum(masks, axis=0).astype(np.uint8)
+
+
+def vote_key(n: int) -> dict:
+    """Number of trainings marking carbide -> (words, colour) for the votes tile."""
+    return {k: (f"all {n}" if k == n else "none" if k == 0 else f"{k} of {n}",
+                VOTE_ALL if k == n else VOTE_NONE if k == 0 else VOTE_SOME[(n - 1 - k) % len(VOTE_SOME)])
+            for k in range(n + 1)}
+
+
+def range_text(range_pp, tau_pp) -> str:
+    """The range in pp with 2 decimals, or 4 where 2 would hide which side of the limit it is."""
+    if not _finite(range_pp):
+        return "n/a"
+    r = float(range_pp)
+    shown = f"{r:.2f}"
+    if float(shown) == tau_pp and r != tau_pp:
+        shown = f"{r:.4f}"
+    return f"{shown} pp"
+
+
+def range_words(range_pp, tau_pp) -> str:
+    """E.g. 'range 4.32 pp is above the 2.5 pp limit' (at most the limit is 'within')."""
+    if not _finite(range_pp):
+        return "range n/a"
+    side = "within" if float(range_pp) <= tau_pp else "above"
+    return f"range {range_text(range_pp, tau_pp)} is {side} the {tau_pp:g} pp limit"
+
+
+def _readings_text(readings) -> str:
+    return " · ".join(f"{100 * float(x):.1f}" for x in readings) + " %"
+
+
+def _agree_header(fig, renderer, roi, last, tau_pp, tolerance_pp, reference_fraction, evaluation, n):
+    kind = _kind(last.decision)
+    _text(fig, MARGIN, REGION_Y, f"region {roi}", 20, weight="bold", va="center")
+    if evaluation:
+        _text(fig, WIDTH - MARGIN, REGION_Y, "evaluation card: reference shown", 14, ha="right", va="center",
+              bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=INK, ls="--", lw=1.2))
+    words = str(last.decision).split()
+    big = " ".join([words[0].upper()] + words[1:]) if words else "NO DECISION"
+    pad = 0.25 * 46 * DPI / 72
+    t = _text(fig, MARGIN + pad, BOX_Y, big, 46, weight="bold", va="center", color=DECISION_INK.get(kind, "white"),
+              bbox=dict(boxstyle="square,pad=0.25", fc=DECISION_FILL.get(kind, SOFT), ec="none"))
+    x = t.get_window_extent(renderer).x1 + pad + 36
+    big = _text(fig, x, NUM1_Y, f"carbide area fraction {_pct(last.estimate)}", 32, weight="bold", va="center",
+                color=INK if kind == "accept" else SOFT)
+    if kind != "accept":  # in words too, where it fits
+        x1 = big.get_window_extent(renderer).x1 + 14
+        if x1 + _width("not accepted", 19, renderer) <= WIDTH - MARGIN:
+            _text(fig, x1, NUM1_Y + 4, "not accepted", 19, va="center", color=SOFT)
+    who = f"{n} trainings read" if len(last.state) == 1 else f"{n} fused readings"
+    line = f"{who} {_readings_text(last.readings)}; range {range_text(last.range_pp, tau_pp)}"
+    _text(fig, x, NUM2_Y, _wrap(line, WIDTH - MARGIN - x, 19, renderer)[0], 19, va="center")
+    reason = _wrap(f"reason: {last.reason}", WIDTH - MARGIN - x, 15, renderer)[0]
+    _text(fig, x, REASON_Y, reason, 15, va="center", color=SOFT)
+    if reference_fraction is not None:
+        error = abs(float(last.estimate) - float(reference_fraction)) * 100
+        _text(fig, MARGIN, EVAL_Y, f"reference {_pct(reference_fraction)}    ·    actual error {_pp(error)}    ·    "
+              f"{_verdict(kind, error, tolerance_pp)}", 16, va="center")
+
+
+def _readings_plot(fig, renderer, x, tile, steps, arm, tau_pp, seeds, reference_fraction):
+    """Each state of the arm on its own row: the trainings' readings (markers), their range (a
+    bar, blue within the limit, orange above it), the limit itself (a grey bar of tau_pp from
+    the lowest reading) and their mean (a black tick)."""
+    _titles(fig, renderer, x, tile, "readings", f"{len(seeds)} trainings; limit {tau_pp:g} pp")
+    left, bottom_pad = 70, 46
+    ax = _axes(fig, x + left, TILE_TOP + 6, tile - left - 6, tile - 6 - bottom_pad, "readings")
+    states = [tuple(arm[:k]) for k in range(1, len(arm) + 1)]
+    by_state = {tuple(s.state): s for s in steps}
+    values = [100 * float(v) for s in steps for v in s.readings if _finite(v)]
+    if reference_fraction is not None:
+        values.append(100 * float(reference_fraction))
+    lo, hi = min(values), max(values + [min(values) + tau_pp])
+    span = max(hi - lo, 2.5 * tau_pp, 4.0)
+    mid = (lo + hi) / 2
+    ax.set_xlim(mid - 0.62 * span, mid + 0.62 * span)
+    ax.set_ylim(len(states) - 0.4, -0.75)
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    ax.tick_params(labelsize=11, length=3, pad=2)
+    ax.set_yticks(range(len(states)))
+    ax.set_yticklabels([f"{k + 1}: {'fast' if k == 0 else 'fused'}" for k in range(len(states))], fontsize=12)
+    ax.set_xlabel("carbide area fraction (%)", fontsize=11, labelpad=2)
+    for row, state in enumerate(states):
+        s = by_state.get(state)
+        if s is None:
+            ax.text(np.mean(ax.get_xlim()), row, "not taken", ha="center", va="center", fontsize=12, color=GREY_TEXT)
+            continue
+        r = [100 * float(v) for v in s.readings]
+        ok = _finite(s.range_pp) and float(s.range_pp) <= tau_pp
+        ax.plot([min(r), min(r) + tau_pp], [row + 0.24] * 2, color=LIMIT_GREY, lw=4, solid_capstyle="butt")
+        ax.plot([min(r), max(r)], [row] * 2, color=DECISION_FILL["accept" if ok else "request"], lw=9, alpha=0.45,
+                solid_capstyle="butt")
+        lift = np.linspace(-0.13, 0.13, len(r)) if len(r) > 1 else [0.0]  # readings that agree stay visible
+        for k, v in enumerate(r):
+            ax.plot([v], [row + lift[k]], marker=SEED_MARKERS[k % len(SEED_MARKERS)], ms=7, mfc="white", mec=INK,
+                    mew=1.3, ls="none")
+        ax.plot([100 * float(s.estimate)], [row], marker="|", ms=22, mew=2.0, color=INK, ls="none")
+        ax.text(min(r), row - 0.33, f"range {range_text(s.range_pp, tau_pp)}", fontsize=11, va="bottom", ha="left",
+                color=INK)
+    if reference_fraction is not None:
+        ax.axvline(100 * float(reference_fraction), color=LABEL_COLOUR, lw=2, ls="--")
+    handles = [Line2D([], [], marker=SEED_MARKERS[k % len(SEED_MARKERS)], ms=7, mfc="white", mec=INK, ls="none",
+                      label=f"seed {s}") for k, s in enumerate(seeds)]
+    fig.legend(handles=handles, loc="upper left", frameon=False, fontsize=11, ncols=len(handles),
+               bbox_to_anchor=(x / WIDTH, 1 - (TILE_TOP + tile + 6) / HEIGHT), borderaxespad=0, handlelength=1.0,
+               columnspacing=0.8, handletextpad=0.3)
+    key = "bar: range; grey: the limit; |: mean" + ("; dashed: label" if reference_fraction is not None else "")
+    _caption(fig, renderer, x, TILE_TOP + tile + 30, key, tile, size=12, lines=2)
+
+
+def _agree_tiles(fig, renderer, final, shape, images, seed_maps, fusions, mean_map, truth, costs, last, arm,
+                 tau_pp, steps, seeds, reference_fraction):
+    tile = min(TILE_MAX, (WIDTH - 2 * MARGIN - len(ORDER) * GAP - GROUP_GAP) / (len(ORDER) + 2))
+    bottom = TILE_TOP + tile
+    mask = mean_map > fuse.THRESHOLD
+    heading = _text(fig, MARGIN, GROUP_Y, "Views, in acquisition order", 15, weight="bold", va="center")
+    handles = [Line2D([], [], color=MASK_COLOUR, lw=1.6, path_effects=HALO, label="mask edge (mean map)")]
+    if truth is not None:
+        handles.append(Line2D([], [], color=LABEL_COLOUR, lw=6, alpha=BAND["alpha"], label="label edge"))
+    fig.legend(handles=handles, loc="center left", frameon=False, fontsize=13, ncols=len(handles),
+               bbox_to_anchor=((heading.get_window_extent(renderer).x1 + 20) / WIDTH, 1 - GROUP_Y / HEIGHT),
+               borderaxespad=0, handlelength=2.0, columnspacing=1.5)
+    for i, view in enumerate(arm):
+        x = MARGIN + i * (tile + GAP)
+        ax = _axes(fig, x, TILE_TOP, tile, tile, f"tile {view}")
+        _bare(ax)
+        cost = costs.get(view)
+        if view not in final:
+            ax.set_facecolor(GREY_TILE)
+            _titles(fig, renderer, x, tile, view, "" if cost is None else f"would cost {cost:.1f} units", False)
+            requested = _kind(last.decision) == "request" and str(last.decision).split()[1:] == [view]
+            ax.text(0.5, 0.5, "requested next,\nnot acquired" if requested else "not acquired",
+                    transform=ax.transAxes, ha="center", va="center", fontsize=17, color=GREY_TEXT)
+            continue
+        _titles(fig, renderer, x, tile, f"{i + 1}. {view}",
+                "cost not logged" if cost is None else f"cost {cost:.1f} units")
+        _show(ax, _display(images[view]), shape, cmap="gray", vmin=0, vmax=1)
+        if truth is not None and view == fuse.REFERENCE:
+            _outline(ax, truth, shape, LABEL_COLOUR, **BAND)
+        note = ""
+        if view == fuse.REFERENCE:
+            _outline(ax, mask, shape, MASK_COLOUR)
+        else:
+            shifts = [f.shifts[view] for f in fusions]
+            pairs = [(s.dy, s.dx) for s in shifts if s.ok]
+            if pairs:  # the edge is drawn at the shift most trainings found
+                dy, dx = max(pairs, key=pairs.count)
+                _outline(ax, fuse.shift_onto(mask, -dy, -dx)[0] > 0.5, shape, MASK_COLOUR)
+            if len(pairs) == len(shifts) and len(set(pairs)) == 1:
+                note = f"aligned: shift {dy:+d}, {dx:+d} px (all {len(shifts)} trainings)"
+            elif len(pairs) == len(shifts):
+                note = "shift dy,dx px: " + " / ".join(f"{a:+d},{b:+d}" for a, b in pairs)
+            else:
+                bad = [str(seeds[k]) for k, s in enumerate(shifts) if not s.ok]
+                note = f"not aligned for seed {', '.join(bad)} (its fraction: mean of own fractions)"
+        _caption(fig, renderer, x, bottom + 8, note, tile)
+
+    _readings_plot(fig, renderer, MARGIN + len(arm) * (tile + GAP), tile, steps, arm, tau_pp, seeds,
+                   reference_fraction)
+
+    x = WIDTH - MARGIN - 2 * tile - GAP
+    _text(fig, x, GROUP_Y, "Segmentation", 15, weight="bold", va="center")
+    ax = _axes(fig, x, TILE_TOP, tile, tile, "tile mean")
+    _bare(ax)
+    _titles(fig, renderer, x, tile, "mean probability", f"of the {len(seeds)} trainings' maps")
+    im = _show(ax, mean_map, shape, cmap="cividis", vmin=0, vmax=1)
+    _outline(ax, mask, shape, "white", lw=1.0, halo=False)
+    cax = _axes(fig, x, bottom + 8, tile, 11, "colour bar")
+    fig.colorbar(im, cax=cax, orientation="horizontal", ticks=[0, 0.5, 1])
+    cax.tick_params(labelsize=12, length=3, pad=2)
+    for i, note in enumerate(["white line: p = 0.5 (display only)", f"fraction = mean of {len(seeds)} fractions"]):
+        _caption(fig, renderer, x, bottom + 44 + i * 20, note, tile, size=12, lines=1)
+
+    x += tile + GAP
+    ax = _axes(fig, x, TILE_TOP, tile, tile, "tile votes")
+    _bare(ax)
+    v = votes(fusions, seed_maps)
+    n = len(seeds)
+    differ = float(np.mean((v > 0) & (v < n)))
+    key = vote_key(n)
+    _show(ax, np.array([to_rgb(key[k][1]) for k in range(n + 1)], dtype=np.float32)[v], shape)
+    _titles(fig, renderer, x, tile, "mask agreement", f"masks differ on {_pct(differ)} of pixels")
+    patches = [Patch(fc=key[k][1], ec="#999999", label=key[k][0]) for k in range(n, -1, -1)]
+    fig.legend(handles=patches, loc="upper left", bbox_to_anchor=(x / WIDTH, 1 - (bottom + 4) / HEIGHT), ncols=2,
+               frameon=False, fontsize=12, title="carbide in", title_fontsize=12, alignment="left",
+               borderaxespad=0, handlelength=1.4, columnspacing=1.2, labelspacing=0.3)
+
+
+def _agree_log(fig, renderer, steps, seeds, tau_pp, reference_fraction):
+    cols = [("step", 55), ("views acquired", 180)] + [(f"seed {s}", 86) for s in seeds] + [("range", 100)]
+    if reference_fraction is not None:
+        cols.append(("actual error", 140))
+    cols += [("decision", 190), ("reason", 0), ("beam so far", 118)]
+    full = WIDTH - 2 * MARGIN
+    widths = [w or full - sum(c[1] for c in cols) for _, w in cols]
+    xs = np.cumsum([0] + widths[:-1])
+    jd = [c[0] for c in cols].index("decision")
+    _text(fig, MARGIN, TABLE_TOP, f"Decision log (limit: range at most {tau_pp:g} pp)", 15, weight="bold", va="center")
+    height = FOOTER_Y - 20 - (TABLE_TOP + 16)
+    ax = _axes(fig, MARGIN, TABLE_TOP + 16, full, height, "decision log")
+    ax.set_xlim(0, full)
+    ax.set_ylim(height, 0)
+    ax.set_axis_off()
+    for (name, _), x in zip(cols, xs):
+        ax.text(x + 6, 13, name, fontsize=13, weight="bold", color=SOFT, va="center")
+    ax.plot([0, full], [28, 28], color="#999999", lw=1)
+    y, line = 30, 25
+    for k, s in enumerate(steps, 1):
+        cells = [str(k), " + ".join(s.state)] + [_pct(r) for r in s.readings] + [range_text(s.range_pp, tau_pp)]
+        if reference_fraction is not None:
+            error = abs(float(s.estimate) - float(reference_fraction)) * 100 if _finite(s.estimate) else None
+            cells.append("n/a" if error is None else _pp(error))
+        cells += [str(s.decision), str(s.reason), f"{float(s.cost_units):.1f}" if _finite(s.cost_units) else "n/a"]
+        wrapped = [_state_lines(s.state, w - 12, renderer) if j == 1
+                   else _wrap(c, w - 12, 14, renderer, 2, "bold" if j == jd else "normal")
+                   for j, (c, w) in enumerate(zip(cells, widths))]
+        row = max(len(w) for w in wrapped) * line + 10
+        if k % 2 == 0:
+            ax.add_patch(Rectangle((0, y), full, row, fc="#F3F3F3", ec="none"))
+        ax.add_patch(Rectangle((xs[jd] + 2, y + 3), widths[jd] - 4, row - 6,
+                               fc=DECISION_FILL.get(_kind(s.decision), "#BBBBBB"), alpha=0.3, ec="none"))
+        for j, lines in enumerate(wrapped):
+            for i, text in enumerate(lines):
+                ax.text(xs[j] + 6, y + 5 + i * line, text, fontsize=14, va="top", parse_math=False,
+                        weight="bold" if j == jd else "normal", color=INK)
+        y += row
+
+
+def _agree_footer(fig, renderer, steps, notes):
+    total = steps[-1].cost_units
+    t = _text(fig, MARGIN, FOOTER_Y, f"beam used {float(total):.1f} fast-scan units" if _finite(total)
+              else "beam used: not reported", 15, weight="bold", va="center")
+    _text(fig, t.get_window_extent(renderer).x1 + 10, FOOTER_Y,
+          "(1 = one bse_low image; cost proxy: dwell time × pixels)" if _finite(total) else "(dwell unknown)", 13,
+          va="center", color=SOFT)
+    _text(fig, WIDTH - MARGIN, FOOTER_Y, CROP_NOTE, 15, ha="right", va="center")
+    if notes:
+        for i, line in enumerate(_wrap(notes, WIDTH - 2 * MARGIN, 13, renderer, 2)):
+            _text(fig, MARGIN, FOOTER_Y + 27 + i * 20, line, 13, va="center", color=SOFT)
+
+
+def agreement_card_figure(*, roi: str, images: dict, seed_maps: dict, steps: list, tau_pp: float,
+                          seeds: tuple = (0, 1, 2), tolerance_pp: float = 5.0,
+                          reference_fraction: float | None = None, label: np.ndarray | None = None,
+                          notes: str = "", view_costs: dict | None = None, arm: tuple = AGREE_ARM) -> Figure:
+    """The card of the agreement rule (ours.agreement) as a matplotlib Figure (Agg canvas).
+
+    steps: ReadingStep rows; the final state is steps[-1].state and must be a prefix of arm,
+    starting with bse_low. seed_maps: view -> one probability map per training (seed order)
+    for every view of the final state; images: view -> image. Every image and map is 2-D and of
+    one shape. The decision, fraction, readings and range come from the log; the maps are only
+    drawn: the mean probability of the trainings' final maps and, per pixel, how many trainings
+    mark carbide. view_costs (optional, fast-scan units) labels views not acquired. label is on
+    the bse_low grid (nonzero = carbide); reference_fraction and label are for evaluation
+    cards only."""
+    if not steps:
+        raise ValueError("steps is empty: the card needs at least one row of the decision log")
+    final = tuple(steps[-1].state)
+    arm = tuple(arm)
+    if not final or final[0] != fuse.REFERENCE or arm[:len(final)] != final or len(set(arm)) != len(arm):
+        raise ValueError(f"the final state {final} must start with {fuse.REFERENCE} and be a prefix of the arm {arm}")
+    if any(len(s.readings) != len(seeds) for s in steps):
+        raise ValueError(f"every step needs one reading per training ({len(seeds)})")
+    missing = [v for v in final if v not in images or v not in seed_maps or len(seed_maps[v]) != len(seeds)]
+    if missing:
+        raise ValueError(f"no image or no map per training for acquired view(s) {missing}")
+    shape = np.shape(images[fuse.REFERENCE])
+    bad = {v: (np.shape(images[v]), [np.shape(m) for m in seed_maps[v]]) for v in final
+           if np.shape(images[v]) != shape or any(np.shape(m) != shape for m in seed_maps[v])}
+    if len(shape) != 2 or bad:
+        raise ValueError(f"images and maps must be 2-D and one shape {shape}: {bad}")
+    if label is not None and np.shape(label) != shape:
+        raise ValueError(f"label shape {np.shape(label)} differs from the maps' {shape}")
+
+    fusions, mean_map = training_maps({v: seed_maps[v] for v in final}, final)
+    truth = None if label is None else _binary(label)
+    costs = {**(view_costs or {}), **step_costs(steps)}
+    fig = Figure(figsize=(WIDTH / DPI, HEIGHT / DPI), dpi=DPI, facecolor="white")
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    _agree_header(fig, renderer, roi, steps[-1], tau_pp, tolerance_pp, reference_fraction,
+                  reference_fraction is not None or label is not None, len(seeds))
+    _agree_tiles(fig, renderer, final, shape, images, {v: seed_maps[v] for v in final}, fusions, mean_map, truth,
+                 costs, steps[-1], arm, tau_pp, steps, tuple(seeds), reference_fraction)
+    _agree_log(fig, renderer, steps, tuple(seeds), tau_pp, reference_fraction)
+    _agree_footer(fig, renderer, steps, notes)
+    return fig
+
+
+def render_agreement_card(path, **kw) -> None:
+    """Write the agreement-rule card as a 1600 x 1000 px PNG (see agreement_card_figure)."""
+    agreement_card_figure(**kw).savefig(path, dpi=DPI, facecolor="white")
 
 
 def render_overlay(path, image, mask, *, label=None) -> None:

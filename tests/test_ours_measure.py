@@ -1,5 +1,7 @@
-"""Checks of ours.measure on the starter's synthetic demo with the fabricated outer cache and
-hand-built risk models of test_ours_policy: dataset mode from the cache equals ours.policy's
+"""Checks of ours.measure with --rule fitted (the preregistered fitted risk check, kept for
+comparison; the default agreement rule is checked in test_ours_agreement), on the starter's
+synthetic demo with the fabricated outer cache and hand-built risk models of
+test_ours_policy: dataset mode from the cache equals ours.policy's
 rule on every region of both arms; accept, request-then-accept and abstain end to end (console
 lines, plain bound, card, overlay, appended decision log); labels read only with --evaluate and
 only after the log is written; the model path runs the model only on requested views; image-file
@@ -62,8 +64,10 @@ def world(tmp_path_factory):
 
 
 def common(w, out):
-    return ["--data", str(w["data"]), "--cache-root", str(w["cache"]), "--risk-models", str(w["risk"]),
-            "--calibration", str(w["calib"]), "--runs", str(w["runs"]), "--out", str(out), "--dpi", "50"]
+    """The fitted rule (--rule fitted; the default is the agreement rule, tests/test_ours_agreement.py)."""
+    return ["--rule", "fitted", "--data", str(w["data"]), "--cache-root", str(w["cache"]), "--risk-models",
+            str(w["risk"]), "--calibration", str(w["calib"]), "--runs", str(w["runs"]), "--out", str(out),
+            "--dpi", "50"]
 
 
 def quiet(argv):
@@ -178,6 +182,9 @@ def test_accept_request_abstain_end_to_end(world, tmp_path, capsys, monkeypatch,
     assert any(t.startswith(f"predicted error {r['predicted_error_pp']:.1f} pp, ") for t in texts)
     tiles = sorted(ax.get_label() for ax in figs[-1].axes if ax.get_label().startswith("tile "))
     assert tiles == ["tile bse_high", "tile bse_low", "tile disagreement", "tile fused"]  # the arm's views only
+    # labelled as the preregistered check that failed, on the console and on the card
+    assert measure.FITTED_WORDS in lines and "2 and 3 wrong accepts" in measure.FITTED_WORDS
+    assert measure.FITTED_BANNER in texts
 
 
 def test_decision_log_rows_are_appended_with_e4_columns(world, tmp_path, monkeypatch):

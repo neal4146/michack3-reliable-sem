@@ -1,8 +1,8 @@
 # Region cards
 
-Made with `python -m ours.measure` (`src/ours/measure.py`) from the cached outer maps (`--from-cache`), budget level B100, each region its own fold for the high-dwell cap (cap 1, never binds). Evaluation cards (`--evaluate`) show the label fraction and the actual error; the label was read only after the decision was logged. Video cards are label-free.
+Made on 15 Dec with `python -m ours.measure` (`src/ours/measure.py`) and its fitted rule, which is now `--rule fitted` (since 16 Dec the tool's default is the agreement rule of E12, and it refuses `--seed`, `--arm` and `--level` without `--rule fitted`). From the cached outer maps (`--from-cache`), budget level B100, each region its own fold for the high-dwell cap (cap 1, never binds). Evaluation cards (`--evaluate`) show the label fraction and the actual error; the label was read only after the decision was logged. Video cards are label-free.
 
-Command per evaluation card: `python -m ours.measure --roi <region> --seed <k> --from-cache --arm <arm> --level B100 --evaluate --out results/cards/<folder>/seed<k> --dpi 85 --overlay-px 256`. Video cards: the same without `--evaluate`, with `--dpi 100 --overlay-px 384 --name <file stem>`. `--dpi 85` (1360 x 850 px) and the downscaled overlays keep this folder under 25 MB; the tool's defaults are 1600 x 1000 px cards and overlays at the image's own 1024 px.
+Command per evaluation card: `python -m ours.measure --roi <region> --rule fitted --seed <k> --from-cache --arm <arm> --level B100 --evaluate --out results/cards/<folder>/seed<k> --dpi 85 --overlay-px 256`. Video cards: the same without `--evaluate`, with `--dpi 100 --overlay-px 384 --name <file stem>`. `--dpi 85` (1360 x 850 px) and the downscaled overlays keep this folder under 25 MB; the tool's defaults are 1600 x 1000 px cards and overlays at the image's own 1024 px.
 
 The cards show the predicted error as the risk model gives it, a point estimate of the error (not a bound), and give tiles only to the views of the card's arm (no `se_low` tile on BSE-only cards).
 
@@ -29,16 +29,16 @@ Both tool-vs-E4 comparisons were run again after the cards were regenerated with
 Commands that make the video cards with the model run now (GPU if available; add `--from-cache` to use the cache, identical output):
 
 ```
-python -m ours.measure --roi AsCast_Detail_Vilella --seed 1
-python -m ours.measure --roi AsCast_Detail_Nital --seed 1
-python -m ours.measure --roi Q980_9h_AC_Detail_Nital --seed 1
+python -m ours.measure --roi AsCast_Detail_Vilella --rule fitted --seed 1
+python -m ours.measure --roi AsCast_Detail_Nital --rule fitted --seed 1
+python -m ours.measure --roi Q980_9h_AC_Detail_Nital --rule fitted --seed 1
 ```
 
-Image-file mode on the same region (prints REQUEST bse_high, then ACCEPT with the same numbers as `--roi AsCast_Detail_Nital --seed 1`):
+Image-file mode on the same region (prints REQUEST bse_high, then ACCEPT with the same numbers as `--roi AsCast_Detail_Nital --rule fitted --seed 1`):
 
 ```
-python -m ours.measure data/processed/images/AsCast_Detail_Nital__bse_low.npy --fold outer_AsCast --seed 1
-python -m ours.measure data/processed/images/AsCast_Detail_Nital__bse_low.npy --high data/processed/images/AsCast_Detail_Nital__bse_high.npy --fold outer_AsCast --seed 1
+python -m ours.measure data/processed/images/AsCast_Detail_Nital__bse_low.npy --fold outer_AsCast --rule fitted --seed 1
+python -m ours.measure data/processed/images/AsCast_Detail_Nital__bse_low.npy --high data/processed/images/AsCast_Detail_Nital__bse_high.npy --fold outer_AsCast --rule fitted --seed 1
 ```
 
 ## Every card
@@ -104,3 +104,19 @@ bse_only: 36 evaluation cards, 34 accepted, 2 abstained, 0 wrong accepts.
 preregistered: 12 evaluation cards, 12 accepted, 0 abstained, 5 wrong accepts: AsCast_Detail_Nital seed 1 (6.16 pp); AsCast_Overview_Nital seed 1 (17.96 pp); AsCast_Detail_Nital seed 2 (7.05 pp); AsCast_Overview_Nital seed 2 (19.61 pp); Q980_9h_AC_Detail_Nital seed 2 (7.50 pp).
 
 Written 2026-12-15T01:43:02-05:00. 102 PNG files before this index; folder size 23.6 MB.
+
+## Added 16 Dec: cards of the agreement rule (`agreement/`)
+
+Made with the tool's default rule (`--rule agreement`, limit 2.5 pp; E12): the three outer models of the field's fold, no seed to choose. One row per step in `agreement/agreement_log.csv` (readings of the three models, range, decision, reason, beam so far); the decisions match E12 (`results/e12_seed_agreement_rule/summary.md`).
+
+- `1_accept_fast_AsCast_Detail_Vilella.png`: fast readings 41.2, 41.2 and 43.0 %, range 1.81 pp: accepted from the fast scan.
+- `2_slow_scan_then_accept_AsCast_Detail_Nital.png`: fast range 4.32 pp, slow scan requested; fused range 2.27 pp: accepted (63.7 %).
+- `3_request_AsCast_Detail_Nital_files.png`: the same field given as an image file without `--high`, models run: the answer is REQUEST bse_high.
+
+Commands of this form (the files above also used `--name`):
+
+```
+python -m ours.measure --roi AsCast_Detail_Vilella --from-cache --out results/cards/agreement
+python -m ours.measure --roi AsCast_Detail_Nital --from-cache --out results/cards/agreement
+python -m ours.measure data/processed/images/AsCast_Detail_Nital__bse_low.npy --fold outer_AsCast --out results/cards/agreement
+```

@@ -204,6 +204,18 @@ def test_decision_log_text_does_not_overlap(name):
         assert "bse_low + se_low" in cells and "+ bse_high" in cells
 
 
+@pytest.mark.parametrize("roi", ["synthetic_01", "Q980_9h_AC_Overview_Vilella_with_a_longer_name"])
+def test_banner_stays_between_the_region_name_and_the_evaluation_box(roi):
+    banner = "--rule fitted: the preregistered check, which failed"
+    fig = card.card_figure(**{**kwargs("1-view accept", reference=True), "roi": roi}, banner=banner)
+    renderer = fig.canvas.get_renderer()
+    boxes = {t.get_text(): t.get_window_extent(renderer) for t in fig.texts if t.get_text()}
+    shown = [k for k in boxes if k == banner or k.startswith(banner[:10])]
+    assert len(shown) == 1
+    b = boxes[shown[0]]
+    assert b.x0 > boxes[f"region {roi}"].x1 and b.x1 < boxes["evaluation card: reference shown"].x0
+
+
 def test_no_label_derived_text_without_a_reference():
     for name in SCENARIOS:
         fig = card.card_figure(**kwargs(name, pixel_size_um=0.05, notes="synthetic"))
