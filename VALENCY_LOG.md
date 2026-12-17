@@ -104,3 +104,48 @@ Eleven searches by a read-only research session after D2, E8, E9 and E11: all `s
 Coverage gap: the index has no foundry literature relating carbide fraction to composition (Maratray, Laird), so idea E has no Valency source.
 
 What was built from these proposals: idea C (agreement between three trainings, nothing fitted) as E12, without the spot check (idea A, shaped by S1, S4, S5 and S10) and without the inner-fold choice of the slow-scan estimate; both were dropped before the run and not built (`logs/e12_choices_before_run.md`). A dwell simulation along the lines of idea D (S2) is E13; its validation on the training specimens failed, so there is no dwell curve (`results/e13_dwell/summary.md`). Ideas E, F and G were not built.
+
+## Added 16 Dec 2026
+
+Appended on 16 Dec (about 17:30 EST); nothing above was changed. "Read" labels are copied from the notes that record them, not re-judged.
+
+**Log E's closing paragraph is out of date.** It says the spot check (idea A, shaped by S1, S4, S5 and S10) was not built. It was built later, on 16 Dec, as E18, a partial slow rescan: its window layout and final estimate were chosen on the inner rows by rules written first, and the chosen layout missed its own fidelity bar (`logs/e18_choices_before_run.md`, `results/e18_rescan/pilot.md`).
+
+## Log F: new test data, the shell, partial rescans, field sampling (16 Dec, before 03:10 EST)
+
+Eight searches by a read-only research session: all `semantic_search_papers` except F8 (`search_by_abstract`). The time of each query was not written down; the note that lists them has file time 03:10 EST on 16 Dec. Copied from section 5 of the team's research note `Research_New_Test_Data_and_Shell_2026-12-16.md` (planning folder, not in this repository). The last column says what each search changed in what was then built.
+
+| # | Query (short form, as in the note) | Useful result | What it changed |
+|---|---|---|---|
+| F1 | eutectic M7C3 transforms to M23C6 shell in high chromium cast iron | [Guitar et al. 2023](https://doi.org/10.1038/s41598-023-36364-1); Wiengmoon et al. 2021; Xiong et al. 2024 | Guitar et al. 2023 re-read for the carbide edge (relevant sections): in this alloy they looked for M7C3 turning into M23C6 at the edge and did not find it, but their samples had no hold. This fits our 0 h specimen showing no shell. Kept the claim at "fits", not "is" (`docs/DETAILS.md` §2.5) |
+| F2 | verify or correct a fast SEM measurement by rescanning a small part, with an error bar | Nothing close (drift, metrology) | Supports the wording "we did not find prior work" for E18; no claim of being first |
+| F3 | core-shell M7C3 / M23C6 during holding, Cr diffusion | Only steels and nickel alloys | Nothing. The 28 and 30 % Cr core-shell papers (Ruangchai et al. 2024; Wang and Li) came from web search, not Valency |
+| F4 | cheap automatic area estimate plus a small reference sample, difference estimator | [Mozer 2026](https://arxiv.org/abs/2603.19160) (sections 1 to 3.1 read); [Beijbom 2014](https://arxiv.org/abs/1410.7074) (skimmed) | Gave the note an error bar for a partial rescan and the advice that four 128 px windows are too few. E18 did not take it from here: its Part 1 (02:58 EST) lists only the 15 Dec notes as read and was shaped by Log E (S1, S4, S5, S10). E18's reported-only corrected estimate (fast + mean window difference) has the same form; its standard error proved too small (8 of 15 inner rows within 2 SE) |
+| F5 | variance of area fraction from a few systematic windows | Gundersen et al. 1999 (abstract only); Kiêu and Mora 2006 | A caution in the note: on a regular grid the simple error bar is an approximation. Nothing built from it (E18's fixed grid was already in Log E, S5) |
+| F6 | fast scan finds uncertain regions, then selective re-imaging | [SPARSE, Reclik et al. 2026](https://arxiv.org/abs/2604.24769) (about half read: introduction, method overview, trade-off, discussion); Dahmen et al. 2016; Clusiau et al. 2024 | SPARSE rescans where its detector fires; it does not use the rescan to check a measured fraction. The closest prior work found for E18 |
+| F7 | representative area for a phase fraction from one micrograph | [Dahari et al. 2025, ImageRep](https://arxiv.org/abs/2410.19568) (method and limits read; later also its supplementary rules, per `logs/e20_choices_before_run.md`); Blanc 2010 | Led to the rough run on our full-frame labels (timeline item 26) and then to E20, which re-implemented ImageRep from the authors' code and failed its own validation (19 of 23 covered, RMS z 1.51; `results/e20_field_sampling/summary.md`) |
+| F8 | `search_by_abstract`: high chromium cast iron eutectic carbide BSE dataset | No match | Test images had to come from Zenodo and DataCite directly; E19 uses two Zenodo records (17952701, 17722651) |
+
+Coverage gaps: no foundry literature on carbide fraction against composition (as in Log E), no core-shell carbide paper at 26 to 30 % Cr, and no SEM paper that uses a partial rescan to check a measured fraction.
+
+## Rows added to "Where a paper changed what we did" (16 Dec)
+
+| Paper (found through Valency) | What it changed | Status |
+|---|---|---|
+| Dahari et al., *ImageRep*, Advanced Science 2025, [arXiv:2410.19568](https://arxiv.org/abs/2410.19568) (method, supplementary rules and limits read; Log F, F7) | A second error bar: how far one field may be from the bulk, from the mask alone. Became E20, re-implemented from the authors' code with a validation fixed first | E20 failed its validation on our labels (19 of 23 covered, RMS z 1.51), so no per-field table and no "new field" decision (`results/e20_field_sampling/summary.md`) |
+| Reclik et al. 2026, SPARSE, [arXiv:2604.24769](https://arxiv.org/abs/2604.24769) (about half read); Mozer 2026, [arXiv:2603.19160](https://arxiv.org/abs/2603.19160) (sections 1 to 3.1 read) (Log F, F4 and F6) | Context for E18, which was designed from Log E before this search: partial slow rescans exist in SEM, but not as a check on a measured fraction; the difference estimator is the standard form of E18's reported corrected estimate | Wording only ("we did not find prior work"). E18's standard error was too small to use (`results/e18_rescan/pilot.md` §5) |
+| Guitar et al. 2023, Sci Rep (relevant sections re-read on 16 Dec; Log F, F1) | No M7C3-to-M23C6 change at the carbide edge after no hold, in this alloy | Consistent with no shell on Q980_0h_WC; the shell on Q980_9h_AC is reported as "fits M23C6", never "is" |
+
+## Other sources, not found through Valency
+
+| Source | How found | Read | What it changed |
+|---|---|---|---|
+| Wiengmoon, Chairuangsri, Pearce 2004, ISIJ Int. 44(2), 396 | Web search, 15 Dec evening, after the shell had been seen in our images | In full | The shell diagnosis; E16's painting ranges (shell 20 to 99 vol% of the eutectic carbide, brighter in BSE) |
+| Ruangchai et al. 2024, Metall. Mater. Trans. A | Web search (F3) | Abstract only (paywalled) | Supporting: core-shell M7C3/M23C6 at 28 % Cr with Mo or W, 1000 °C, 4 h |
+| Wang and Li, thermo-kinetic analysis of core M7C3 / shell M23C6 | Web search (F3) | Search excerpt only | Supporting: core-shell after 1 h at 30 % Cr, 1000 °C |
+| Popordanoska et al. 2021, arXiv:2112.12560; Valindria et al. 2017, arXiv:1702.03407; Dong et al. 2024, arXiv:2402.09604 | Not recorded | Up to its conclusions; nearly all; introduction and first part of the method | Read on 15 Dec night and dropped: probability sum instead of pixel count (3.87 against 3.91 pp, no gain); reverse classification accuracy and one-image adaptation, not run |
+| Zenodo 17952701 and 17722651 (Guitar and Nayak, CC BY 4.0) | Zenodo and DataCite search | Record pages, READMEs and file lists; some images opened (those are excluded from E19) | E19's eight test images; one image of the 26 % Cr iron after 6 h at 980 °C shows a band like our shell, by our eye |
+
+## E21 (16 Dec): no literature search
+
+E21 (choices 16:32 EST, run 16:36 EST on 16 Dec; descriptive, post hoc, changes no rule) counts the carbide fraction with and without the dark edge band and the light shell. The idea came from a teammate with SEM experience, Priyanshu Bhatia, not from a search; no Valency query was made for it. The shell part rests on the Wiengmoon et al. 2004 reading above.

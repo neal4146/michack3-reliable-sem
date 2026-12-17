@@ -1,6 +1,6 @@
 # How to reproduce every result
 
-Moved here from section 4 of the earlier README draft (commit `66fe28f`), unchanged, so that `README.md` can stay short. Section references below (§2, §5) are to that earlier draft. Commands added after it was written are at the end.
+Moved here from section 4 of the earlier README draft (commit `66fe28f`) so that `README.md` can stay short. Section references below (§2, §5) are to that earlier draft; the long write-up is now `docs/DETAILS.md`. Commands added after it was written are at the end. Updated on 16 Dec: the one-field tool (its default rule changed) and E16 to E22.
 
 Run everything from the repository root. On Windows, use `.venv\Scripts\python.exe` for `python`. Only training, the prediction cache and the other-microscope check need a GPU; everything else runs on a CPU from the cached probability maps.
 
@@ -102,19 +102,20 @@ python -I scripts/other_sem_fetch.py
 python -I scripts/other_sem_eval.py
 ```
 
-**One field, one command.** `ours.measure` runs the BSE-only rule (budget B100 by default) on one field, prints the fraction and the decision, and writes the card and overlay to `results/cards/`. For a field of the dataset, using the model that never saw its specimen (CPU with `--from-cache`; GPU or a slow CPU run without it):
+**One field, one command.** `ours.measure` runs the agreement rule of E12 (the default, `--rule agreement`, limit `--tau 2.5`) on one field: the three outer models of the field's fold read the fast BSE image; if their range is at most 2.5 pp the mean is accepted, otherwise the slow BSE image is taken and fused per model and the test is repeated; otherwise no answer. It prints each step, the fraction and the decision, and writes a card, an overlay and one row per step in `agreement_log.csv` (readings, range, decision, reason, beam so far) under `--out` (default `results/cards/`). For a field of the dataset, using the models that never saw its specimen (CPU with `--from-cache`; without it the models run, on the GPU if there is one):
 
 ```
 python -m ours.measure --roi AsCast_Detail_Nital --from-cache
 ```
 
-For image files of a new field (`--fold` names which trained model and risk models to use):
+For image files of a new field (2-D greyscale PNG, TIFF or .npy; `--fold` names which trained models to use):
 
 ```
+python -m ours.measure path/to/bse_low.png --fold outer_AsCast                               # prints REQUEST bse_high if the slow scan is needed
 python -m ours.measure path/to/bse_low.png --high path/to/bse_high.png --fold outer_AsCast
 ```
 
-Both forms were run in the working copy on 15 Dec: the dataset form on the GPU (about 8 s per field; decisions identical to the cards) and from the cache, and the image-file form on two grey 1024 × 1024 crops cut from the raw frames, which gave the same fraction and decision as the dataset form. Image files must have one grey channel. A fresh clone has no weights and no cache, so both forms need the training step first; the test suite itself passes on a fresh clone (220 passed, 1 skipped for missing data).
+If the rule needs the slow scan and `--high` is not given, the decision is `REQUEST bse_high`; nothing is guessed. Give `--dwell bse_low=SECONDS bse_high=SECONDS` to have the beam reported for image files. The preregistered fitted check, which failed, is kept as `--rule fitted` (with `--seed`, `--arm`, `--level`, `--risk-models`, `--calibration`, `--se`); the agreement rule refuses those options. All three forms were run on 16 Dec in the working copy: the dataset form from the cache (fast 66.3, 68.0, 70.6 %, range 4.32 pp, REQUEST bse_high; fused 62.6, 63.8, 64.8 %, range 2.27 pp, ACCEPT 63.7 %; beam 34.3 fast-scan units), and the image-file form on CPU on PNG copies of the same field's two crops (the same readings; range 4.31 pp on CPU; REQUEST bse_high without `--high`, ACCEPT 63.7 % with it). A fresh clone has no weights and no cache, so both forms need the training step first.
 
 **Tests** (CPU): `python -m pytest`. Tests that need torch, OpenCV or the downloaded data are skipped when these are missing.
 
@@ -144,3 +145,74 @@ python -I -u scripts/e15_evaluate.py                    # fractions only, no map
 python -I scripts/e15_summary.py                        # tables next to the starter-only numbers, E12 rule and sweep
 python -I scripts/e15_check.py                          # separate pandas recomputation of the E12 headline -> results/e15_e12/check.md
 ```
+
+## Added 16 Dec: figures, E16 to E22
+
+**README figures** (CPU, from saved E12 rows; each also writes a small CSV of the totals it plots):
+
+```
+python scripts/fig_headline_v2.py              # results/figures/headline_v2.png, headline_v2_numbers.csv
+python scripts/fig_error_cost_coverage.py      # results/figures/error_cost_coverage.png, error_cost_coverage_numbers.csv
+python scripts/fig_shell_misses.py             # results/e16_shells/missed_9h_overviews.png
+```
+
+**E16 and E17** (post hoc; GPU for the queue and the evaluation). Run with `-I`, because E17 reads the fetched other-microscope images:
+
+```
+python -I -u scripts/e16_queue.py                         # 9 outer models with painted shells -> runs_e16/, logs/e16_training_log.csv
+python -I -u scripts/e16_evaluate.py --check-starter      # the evaluation code on a starter-only model -> results/e16_shells/starter_check.md
+python -I -u scripts/e16_evaluate.py                      # E16 models (runs_e16)
+python -I scripts/e16_summary.py                          # results/e16_shells/summary.md, tables.md
+python -I scripts/e16_check.py                            # separate pandas recomputation -> results/e16_shells/check.md
+python -I -u scripts/e17_queue.py                         # E15 images + E16 shells -> runs_e17/, logs/e17_training_log.csv
+python -I -u scripts/e17_evaluate.py --check-starter
+python -I -u scripts/e17_evaluate.py
+python -I scripts/e17_summary.py                          # results/e17_combined/summary.md, tables.md
+python -I scripts/e17_check.py                            # results/e17_combined/check.md
+```
+
+**E18** (post hoc, partial slow rescan):
+
+```
+python -I -u scripts/e18_rescan.py --stage pilot --part crop        # CPU, inner rows, optimistic bound
+python -I -u scripts/e18_rescan.py --stage pilot --part predict     # GPU, real windows, inner models
+python -I -u scripts/e18_rescan.py --stage pilot --part report      # results/e18_rescan/pilot.md
+python -I -u scripts/e18_rescan.py --stage main --confirm-main-run  # GPU, 12 held-out fields, run once
+```
+
+**E19** (new metal, blind labels; pending). Fetch and prepare the eight images, build the labelling page, save the labels and their SHA-256, and only then predict and score. `scripts/e19_predict.py` refuses to read any image until the label files are saved and hashed in `logs/e19_labels_sha256.txt`:
+
+```
+python -I scripts/e19_fetch.py                            # data/e19/raw/ (single files from two Zenodo records)
+python -I scripts/e19_prepare.py                          # info bar cut, 19.2 nm/px, central 2048 px -> results/e19_new_metal/prepared.csv
+python -I scripts/e19_make_label_page.py                  # tools/label_new_metal/index.html
+python -I scripts/e19_labels.py write EXPORT.json         # label files and logs/e19_labels_sha256.txt
+python -I -u scripts/e19_predict.py --labeller NAME       # GPU, once, behind the label guard
+python -I scripts/e19_score.py                            # CPU
+```
+
+**E20** (post hoc; failed its validation) and **E21** (post hoc, descriptive), CPU:
+
+```
+python -I scripts/e20_field_sampling.py                   # results/e20_field_sampling/
+python -I scripts/e21_count_both_ways.py                  # results/e21_count_both_ways/ (overlays are not kept in git)
+```
+
+**E22** (a person marks 100 dots on the 8 unanswered images; pending):
+
+```
+python -I scripts/e22_make_dot_page.py                    # tools/dot_check/index.html, results/e22_dot_check/dots.csv, images.csv
+python -I scripts/e22_score.py EXPORT.json --check-only   # checks the exported marks; reads no label
+python -I scripts/e22_score.py EXPORT.json                # checks, then the scores
+```
+
+**The closed loop** (`src/ours/loop.py`): the same rule, asking a microscope for each scan. CPU with `--from-cache`; without it the three models read every scan (GPU if present). The log goes to `--out` (default `results/loop/`):
+
+```
+python -m ours.loop --from-cache                              # replay of the 12 held-out fields: 12 answers, 3 slow scans, 7.25 x
+python -m ours.loop --set other-sem --from-cache              # the 35 other-microscope fast BSE images: 27 answers, 8 without, 7.21 x
+python -m ours.loop --from-cache --beam-limit 25              # no scan past 25 s of beam in the session
+python -m ours.loop --folder D:/scans --fields pos01 pos02 --fold outer_AsCast --dwell bse_low=3e-7 bse_high=1e-5 [--timeout 600]
+```
+
+The first three were run on 16 Dec with `--out` set to a scratch folder and gave the numbers above (beam limit: 9 answers, 3 without, 24.96 s). The folder form, for an SEM without a programming interface, was started with `--timeout 5` and no files: it printed which scan to save where, timed out and ended with exit code 3, as documented. It has not been tried on a real microscope. For a microscope with a Python interface, see the example in the docstring of `src/ours/loop.py`.

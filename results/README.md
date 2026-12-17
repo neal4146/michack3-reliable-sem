@@ -27,3 +27,15 @@ Small tables and figures only; probability maps, checkpoints and raw data are no
 - `data_checks/`: data and label-alignment checks run before training.
 
 Each run's `summary.json` records the sha256 of the code it used. The `src/ours/` files committed in `6615a7b` match the E3 and E4 runs exactly; since then only `card.py` (region cards, not used by E3 or E4) has changed, so its recorded hash refers to that commit. `evaluate.py` gained the E3 and E4 code after E1 and E2 were run, so the E1 and E2 hashes refer to earlier versions of that file that were never committed; `fuse.py` is unchanged since E2.
+
+Added 16 Dec (post hoc unless noted; each folder has its own `summary.md`, and the choices are in `logs/`):
+
+- `figures/headline_v2.png` and `figures/error_cost_coverage.png`: the two README figures (`scripts/fig_headline_v2.py`, `scripts/fig_error_cost_coverage.py`); the `*_numbers.csv` next to them hold the totals they plot.
+- `e16_shells/`: E16, outer models trained with lighter carbide shells painted inside the labels. `e17_combined/`: E17, extra images and painted shells together.
+- `e18_rescan/`: E18, a partial slow rescan (pilot on the inner rows, then the 12 fields).
+- `e19_new_metal/`: E19, the blind test on new metal: image list and preparation only until the labels exist (pending).
+- `e20_field_sampling/`: E20, a field-sampling error bar; failed its validation.
+- `e21_count_both_ways/`: E21, the carbide fraction with and without the dark edge band and the light shell (descriptive).
+- `e22_dot_check/`: E22, the dot grid for the 8 images the rule left unanswered (pending).
+- `cards/agreement/`: cards of the one-field tool with its default rule (E12).
+- `loop/`: the rule as a closed loop on replayed scans (`src/ours/loop.py`): logs and stills.
