@@ -18,7 +18,7 @@
 | E20 | Field-sampling error bar | Failed validation |
 | E21 | Carbide counted two ways | Descriptive |
 | E22 | A person marks 100 dots | Ready, not marked |
-| E23 | The same rule and limit on freshly trained models | Choices fixed before training |
+| E23 | The same rule and limit on freshly trained models | Choices pushed before training; fails (3 wrong accepts) |
 | P2 | Other microscopes as a test set | Proposal, used |
 
 ## Folders
@@ -60,5 +60,6 @@ Added 16 Dec (post hoc unless noted; each folder has its own `summary.md`, and t
 - `e20_field_sampling/`: E20, a field-sampling error bar; failed its validation.
 - `e21_count_both_ways/`: E21, the carbide fraction with and without the dark edge band and the light shell (descriptive).
 - `e22_dot_check/`: E22, the dot grid for the 8 images the rule left unanswered (not marked).
+- `e23_fresh_models/`: E23, the rule on nine freshly trained models (start here: `summary.md`; `averages.md` for the means over 20 trios).
 - `cards/agreement/`: cards of the one-field tool with its default rule (E12).
 - `loop/`: the rule as a closed loop on replayed scans (`src/ours/loop.py`): logs and stills.

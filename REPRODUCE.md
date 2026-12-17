@@ -216,3 +216,16 @@ python -m ours.loop --folder D:/scans --fields pos01 pos02 --fold outer_AsCast -
 ```
 
 The first three were run on 16 Dec with `--out` set to a scratch folder and gave the numbers above (beam limit: 9 answers, 3 without, 24.96 s). The folder form, for an SEM without a programming interface, was started with `--timeout 5` and no files: it printed which scan to save where, timed out and ended with exit code 3, as documented. It has not been tried on a real microscope. For a microscope with a Python interface, see the example in the docstring of `src/ours/loop.py`.
+
+**E23** (nine freshly trained models; GPU for the first two steps, 10 to 14 minutes per model):
+
+```
+# for <fold> in outer_AsCast outer_Q980_0h_WC outer_Q980_9h_AC and <seed> in 3 4 5:
+python -m ours.train --data data/processed --train-data data/processed_full --fold <fold> --seed <seed> --out-root runs --log-dir logs
+python -m ours.predict --data data/processed --fold <fold> --seed <seed> --out-root runs --cache-root cache/probs
+python -I scripts/e23_other_sem_predict.py --check    # must say PASS
+python -I scripts/e23_other_sem_predict.py            # GPU: seeds 3 to 5 on the other microscopes
+python -I scripts/e23_fresh_models.py                 # results/e23_fresh_models/
+python -I scripts/e23_verify.py                       # independent recomputation
+python scripts/e23_averages.py                        # means over the 20 trios
+```

@@ -56,3 +56,4 @@ What these looks affect. The shell was found by looking at held-out errors (item
 
 33. 01:39: E23 choices fixed and pushed (`logs/e23_choices_before_run.md`, commit 83a006a) before the first of nine new starter-only models (seeds 3 to 5) was trained. The fields, labels and limit are those already seen; only the models are new.
 34. 01:47: E19 labels (five of eight images, one labeller) saved with checksums and pushed (commit d0071fd). 01:48 to 01:53: **E19** run once on those five images (`results/e19_new_metal/`). New metal, so not a look at held-out results; nothing was tuned on it before or after.
+35. 03:27: **E23** run once (`results/e23_fresh_models/`): seeds 3 to 5 on the 12 held-out fields and the 35 other-microscope images. Verdict "Fails". About 03:30: the means over the 20 trios (`averages.md`), descriptive.

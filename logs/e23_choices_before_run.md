@@ -39,3 +39,13 @@ All 20 trios that can be drawn from seeds 0 to 5 (1 old, 1 fully new, 18 mixed),
 - **"Fails":** any other wrong accept.
 
 Whatever comes out goes into the README, the summary and the video next to the E12 numbers, with the same prominence. The E12 headline is not replaced by a better-looking trio, and no limit is changed afterwards.
+
+## After the run (17 Dec 2026, 03:27 EST)
+
+Training 01:39 to 03:21 EST, no crash, no other seed. Two things changed after this note was pushed and before any fraction of seeds 3 to 5 was read:
+- Labels for E19 arrived, so "no labels exist" above is out of date.
+- The config check of `scripts/e23_other_sem_predict.py` stopped because `evaluate.py` hashes differently from 14 Dec. Training and prediction do not import it; every file they use and every library version is the same. The check now names that one file as an exception (commit before the run).
+
+**Verdict by the fixed reading: "Fails".** Fresh trio: 1 wrong accept of 9 accepted on the 12 fields (Q980_9h_AC_Detail_Nital, -6.10 points), 2 of 26 on the other microscopes. Predictions 1 and 3 were wrong, prediction 2 was right. `results/e23_fresh_models/summary.md`.
+
+The means over the 20 trios in `averages.md` were computed after this result had been seen, to describe what the rule is still worth.

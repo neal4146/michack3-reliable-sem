@@ -48,6 +48,8 @@ F_E12 = "results/e12_seed_agreement_rule"
 F_ROWS = f"{F_E12}/main_fields_rows.csv"
 F_OTHER_ROWS = f"{F_E12}/other_sem_fast_bse_rows.csv"
 F_SWEEP = f"{F_E12}/sweep.csv"
+F_FRESH = "results/e23_fresh_models/trios.csv"
+F_FRESH_AVG = "results/e23_fresh_models/averages.csv"
 F_SUMMARY = f"{F_E12}/summary.md"
 F_INNER = f"{F_E12}/inner_rows.csv"
 F_DIAG = "results/e16_shells/diagnosis.csv"
@@ -237,6 +239,17 @@ def collect(N: Numbers) -> dict:
     oth = pd.read_csv(ROOT / F_OTHER_ROWS)
     oth = oth[np.isclose(oth["tau_pp"], TAU) & oth["accepted"].astype(str).isin(["1", "True"])]
     other_largest = float(oth["error_pp"].max())
+    fresh = pd.read_csv(ROOT / F_FRESH).set_index(["trio", "set"])
+    avg = pd.read_csv(ROOT / F_FRESH_AVG).groupby("set")[["always_fast_wrong", "bad_fast_accepted_as_is"]].sum()
+    for key, label in (("main", "12 fields"), ("other", "other microscopes")):
+        f_row = fresh.loc[("3-4-5", key)]
+        N.add(f"fresh_{key}_wrong", int(f_row["wrong_accepts"]), str(int(f_row["wrong_accepts"])),
+              f"Fresh models, {label}: wrong accepts", F_FRESH)
+        N.add(f"fresh_{key}_acc", int(f_row["n_accepted"]), str(int(f_row["n_accepted"])),
+              f"Fresh models, {label}: accepted", F_FRESH)
+        share = 100 * (1 - avg.loc[key, "bad_fast_accepted_as_is"] / avg.loc[key, "always_fast_wrong"])
+        N.add(f"caught_{key}", float(share), f"{share:.0f} %",
+              f"All 20 trios, {label}: bad fast scans not accepted as they were", F_FRESH_AVG)
     N.add("other_largest", other_largest, plain(other_largest), "Rule, other microscopes: largest accepted error (points)",
           F_OTHER_ROWS)
     N.add("largest_acc", largest, plain(largest), "Rule, 12 fields: largest accepted error (points)", F_ROWS)
@@ -1219,12 +1232,13 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
     <tbody>%%MS_ROWS%%</tbody>
    </table>
    <details><summary>Which images were wrongly accepted</summary><ul>%%NAMED%%</ul></details>
-   <p class="note">Every retrained set reads the 12 fields better, yet accepts wrong images from other microscopes; the starter-only set accepts none.</p>
+   <p class="note">Every retrained set reads the 12 fields better, yet still accepts wrong images from other microscopes. The first starter-only set accepts none, but a second one, trained afresh, accepts %%N:fresh_other_wrong%%.</p>
   </div>
   <div>
    <ul class="lim">
     <li><b>Three specimens, 12 fields.</b> Apart from the five new images of part 2, everything here comes from these three specimens.</li>
     <li><b>Post hoc.</b> The rule came after the preregistered rule failed, and τ = %%N:tau%% was written down after the per-field errors had been seen. On these 12 fields it is a description, not a test; the blind test of part 2 is a clean test, but a small one. The retrained models (part 4 and the table here) are post hoc too.</li>
+    <li><b>The zero is partly luck.</b> Nine freshly trained models with the same rule and limit gave %%N:fresh_main_wrong%% wrong answer of %%N:fresh_main_acc%% on the 12 fields and %%N:fresh_other_wrong%% of %%N:fresh_other_acc%% on the other microscopes. Over all 20 ways to choose three of the six models per set, the rule stopped %%N:caught_main%% and %%N:caught_other%% of the bad fast scans.</li>
     <li><b>The zero is close.</b> The largest accepted error is %%N:largest_acc%% points on the 12 fields (%%N:margin%% inside the limit) and %%N:other_largest%% on the other microscopes.</li>
     <li><b>The same blind spot elsewhere.</b> Models trained on Q980_0h_WC alone (inner folds) accept both 9-hour Overviews at %%N:inner_err_0%% and %%N:inner_err_1%% points: %%N:inner_wrong%% wrong accepts.</li>
     <li><b>New specimens.</b> %%BLIND%%</li>

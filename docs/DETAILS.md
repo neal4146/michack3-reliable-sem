@@ -14,6 +14,7 @@ For each SEM field of high-chromium cast iron we measure the carbide area fracti
 - **Stop rule (E12, post hoc).** Train the U-Net three times. If the three fractions from the fast scan agree within τ pp (max − min), accept their mean. Otherwise take the slow BSE scan, fuse, and accept if the three fused fractions agree within τ. Otherwise abstain. Nothing is fitted.
 - **Main result: the τ sweep.** On these 12 fields, no field more than 5 pp off was accepted at any τ from 1.0 to 4.0 pp. At τ = 2.5 pp: 12 of 12 accepted, error 1.97 pp, 7.25 × the beam of the fast scan (3 slow scans). Always scanning slowly costs 26 × and gives 1.44 pp.
 - **How close the zero is.** The largest error among accepted fields is 4.69 pp (τ = 2.5 pp), so the zero holds by 0.31 pp. On the inner folds the same rule makes 2 wrong accepts at every τ, from an error that all three trainings share.
+- **The zeros do not survive retraining (E23, §2.13).** With nine freshly trained models the same rule makes 1 wrong accept of 9 on the 12 fields and 2 of 26 on the other microscopes. Over all 20 trios of six models it stops 91 and 92 % of the bad fast scans. The zeros below and above are those of the first three trainings.
 - **Other microscopes.** 35 fast BSE images of the same fields from three other SEMs: 10 are more than 5 pp off, and none of those is accepted from the fast scan. No wrong accept up to τ = 3.0 pp (largest accepted error 4.94 pp), 2 at 3.5 and 3 at 4.0.
 - **Not pre-specified.** The per-field errors had been seen before 2.5 pp was written down, and E12 came after the preregistered rule failed (§3). τ = 2.5 pp is one point on the sweep.
 - **Why the near misses (post hoc, §2.5 to 2.7).** On the two Q980_9h_AC Overviews the carbides have a dark core and a lighter shell that the models do not count; this fits M23C6 growing on M7C3 (no diffraction). Shells painted from a paper's description, without any image of that specimen, cut the slow-scan error on the Nital Overview from −3.22 to −0.38 pp; the fast scan still hides the shell, so there the slow scan is needed. The retrained models make 2 or 3 wrong accepts of 35 on the other microscopes, against 0.
@@ -310,6 +311,30 @@ Files: `results/e10/`, `e2/`, `e7/`, `e3/`, `e6/`, `e1/`. IoU of the fast BSE ma
 
 Not yet tried on a real microscope. Beam here is dwell × pixels in seconds (the starter's cost divided by 10^6), not a measured dose. Stills: `results/loop/loop_still_1_accept.png`, `loop_still_2_slow_scan.png`; screen recording: `results/loop/loop_replay.mp4`.
 
+### 2.13 E23: the same rule and limit on freshly trained models. It fails
+
+> Choices fixed and pushed on 17 Dec at 01:39 EST (commit `83a006a`), before the first new model was trained (`logs/e23_choices_before_run.md`). Nine new starter-only outer models (seeds 3, 4 and 5), same command, settings and training images as seeds 0 to 2. Fields, labels and limit are the old ones: this tests the randomness of training, not new metal.
+>
+> **Result by the reading fixed in advance: "Fails".** The fresh trio makes 1 wrong accept on the 12 fields (Q980_9h_AC_Detail_Nital, −6.10 pp, range 2.05, accepted from the fast scan) and 2 on the other microscopes.
+>
+> | τ = 2.5 pp | Wrong accepts | Accepted | Error, accepted (pp) | Beam (× fast) |
+> |---|---|---|---|---|
+> | 12 fields, seeds 0–2 (E12) | 0 | 12/12 | 1.97 | 7.25 |
+> | **12 fields, seeds 3–5** | **1** | 9/12 | 2.38 | 7.25 |
+> | Other microscopes, seeds 0–2 (E12) | 0 | 27/35 | 2.03 | 7.21 |
+> | **Other microscopes, seeds 3–5** | **2** | 26/35 | 2.18 | 7.12 |
+>
+> **Predictions.** Wrong accepts on the 12 fields only on the two shell Overviews: false (none there; 3 in all over the 20 trios, on AsCast_Detail_Nital and Q980_9h_AC_Detail_Nital). The same three Nital fields most often sent to the slow scan: true. No bad fast scan of another microscope accepted from the fast scan: false (1).
+>
+> **All 20 trios of seeds 0 to 5.** No wrong accept in 17 of 20 trios on the 12 fields and in 4 of 20 on the other microscopes, so E12's zero there was a lucky draw. Means over the trios (computed after the result, descriptive; `scripts/e23_averages.py`):
+>
+> | Set | Wrong, always fast | Wrong answers, rule | Wrong, always slow | Accepted by the rule | Beam of the rule | Bad fast scans not accepted as they were |
+> |---|---|---|---|---|---|---|
+> | 12 fields | 1.75 | 0.15 | 0.15 | 10.4 of 12 | 7.98 | 32 of 35 |
+> | Other microscopes | 8.55 | 1.35 | 5.90 | 25.9 of 35 | 6.97 | 158 of 171 |
+>
+> In 4 of the 20 trios the rule accepted files 190+189 (VEGA3), which all three models misread by 80 pp. The trios share models and fields; they show a spread and are not 20 tests. Details and an independent check: `results/e23_fresh_models/summary.md`, `averages.md`, `verify.md`.
+
 ## 3. How we got to E12
 
 BSE-only order, budget B100 unless stated; seeds 0, 1, 2, or one value for rules that use all three trainings.
@@ -429,7 +454,7 @@ Our own limits:
 - Each Detail field lies inside its Overview field, so the 12 fields are not independent. We report counts, not significance tests. With 0 wrong accepts of 12, the one-sided 95 % upper limit on the wrong-accept rate is about 22 % even if the fields were independent.
 - E12 came after every result above, and E13 to E18, E20 and E21 came after E12's errors were seen. The other-microscope images show the same fields and labels. Only new metal can test the rule: E19 did, on five images with little carbide and slow scans only (§2.8).
 - **Shared-error floor.** E12 cannot see an error that all three trainings share. On these 12 fields such errors reach 4.69 pp; on the inner folds 5.26 and 5.36 pp, which are wrong accepts. On the Q980_9h_AC Overviews it is mostly a carbide shell the models do not count (§2.5). On the fast Nital scan neither E16 nor E17 sees it (77.8 % and 76.0 % of the light interior missed), so there only a slow scan, read by shell-trained models, helps.
-- **Retraining moves the problem.** Every retrained set (E15, E16, E17) reads the 12 fields better and makes 2 or 3 wrong accepts of 35 on the other microscopes, where the starter-only models make none (§2.4–2.6).
+- **Retraining moves the problem.** Every retrained set (E15, E16, E17) reads the 12 fields better and makes 2 or 3 wrong accepts of 35 on the other microscopes, where the starter-only models of seeds 0 to 2 make none (§2.4–2.6). Seeds 3 to 5 make 2 as well (§2.13), so this difference is within the luck of the draw.
 - **The shell is identified by look and literature only**, on one specimen: no diffraction, no composition map.
 
 ## 10. Repository map and references

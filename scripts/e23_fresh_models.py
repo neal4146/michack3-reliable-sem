@@ -603,8 +603,8 @@ def write_summary(out: Path, res: dict, rehearsal: bool) -> None:
            "unanswered; their per-image numbers are in the CSVs.", "",
            "## Limits", "",
            "- Same 12 fields from 3 specimens, same labels, same limit: their errors had been seen for seeds 0-2. "
-           "Only the training randomness is new. New metal with new labels (E19) would be the stronger test; it has "
-           "no labels.",
+           "Only the training randomness is new. New metal with new labels (E19) would be the stronger test; it was run on "
+           "17 Dec on five labelled images with seeds 0-2.",
            "- One fresh trio decides the verdict. The 20 trios overlap and are not independent.",
            "- 12 fields is a small number: one field more or less outside 5 points changes the count.", "",
            "## Files", "",

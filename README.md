@@ -2,9 +2,10 @@
 
 **A slow SEM scan uses 20 to 33 times the beam of a fast one. We measure the carbide fraction of cast iron from the fast scan, and a simple rule decides when that is enough. Three trained models read the same image. If they agree, accept. If not, scan slowly. If they still disagree, give no answer.**
 
-1. **It saves beam.** On 12 fields from specimens the models never saw, it used 28 % of the beam of always scanning slowly, at 2.0 points mean error (always slow: 1.4). No answer was more than 5 points off. But we chose its one number, the 2.5-point limit, after seeing these errors.
-2. **So we ran a blind test on new specimens, and it passed.** A team member labelled five public slow scans before any model read them. Each of our three model sets read each image. Of these 15 readings 11 were accepted, all within 1.6 points. The one bad reading, 21 points off, was refused. It is a small test: little carbide, and no fast scans.
-3. **We found one blind spot, and a likely cause.** Three models can agree and all be wrong. On one specimen they all missed a light shell around the carbides, something they had never been shown.
+1. **It saves beam.** On 12 fields from specimens the models never saw, it used 28 % of the beam of always scanning slowly, at 2.0 points mean error (always slow: 1.4). No answer was more than 5 points off.
+2. **That zero was partly luck, and we checked.** We trained nine fresh models and kept the rule and its limit. They gave 3 wrong answers out of 35. Over all 20 ways to pick three of the six models, the rule still stopped 9 of 10 bad fast scans. On three other microscopes it left 1.4 wrong answers on average, against 5.9 for always scanning slowly, at half the beam.
+3. **It passed a small blind test on new specimens.** A team member labelled five public slow scans before any model read them. Each of our three model sets read each image. Of these 15 readings 11 were accepted, all within 1.6 points. The one bad reading, 21 points off, was refused. These fields hold little carbide, and no fast scans exist for them.
+4. **We found one blind spot, and a likely cause.** Three models can agree and all be wrong. On one specimen they all missed a light shell around the carbides, something they had never been shown.
 
 ![Spread of the three models against the error of the fast reading, for 12 held-out fields and 35 fast scans from other microscopes, with beam cost](results/figures/headline_v2.png)
 
@@ -14,6 +15,7 @@
 | Of those, accepted as they were | 0 | 0 | 0 |
 | Answered | 12 of 12 | 27 of 35 | 11 of 15 |
 | Answers more than 5 points off | 0 | 0 | 0 |
+| **The same with fresh models** | **1 of 9** | **2 of 26** | not run |
 | Mean error of the answers (points) | 1.97 | 2.03 | 0.72 |
 | Beam, × the fast scans (always slow) | 7.25 (26) | 7.21 (14) | slow scans only |
 
@@ -57,7 +59,21 @@ On three other microscopes (Helios G4 PFIB, Zeiss Gemini, VEGA3; no retraining),
 
 ## 4. Is it luck?
 
-It could be. We named the 2.5-point limit after seeing the errors in (a) and (b). The closest accepted answers are 4.69 points off on the 12 fields and 4.94 on the other microscopes, just inside 5. So we ran a new test with the rule and the limit frozen.
+It could be. We named the 2.5-point limit after seeing the errors in (a) and (b). The closest accepted answers are 4.69 points off on the 12 fields and 4.94 on the other microscopes, just inside 5. So we ran two new tests with the rule and the limit frozen. One failed, one passed.
+
+**Fresh models: the zero does not hold.** We trained nine new models (new random seeds, everything else the same) and applied the same rule and limit. What counts as "holds" or "fails" was pushed here before the first training. It fails: 1 wrong answer of 9 on the 12 fields (6.1 points off) and 2 of 26 on the other microscopes. We had predicted that wrong answers on the 12 fields would fall only on the shell fields of section 5. That was wrong too: they fell on two close-ups.
+
+What is left after removing the luck is the mean over all 20 ways to choose three of the six models per set (computed afterwards, so descriptive; [table](results/e23_fresh_models/averages.md)):
+
+| Wrong answers (more than 5 points off), mean of 20 | Always fast | **Our rule** | Always slow |
+|---|---|---|---|
+| 12 fields | 1.75 of 12 | **0.15** of 10.4 answered | 0.15 of 12 |
+| Other microscopes | 8.6 of 35 | **1.4** of 25.9 answered | 5.9 of 35 |
+| Beam, × fast scans (12 fields; others) | 1; 1 | **8.0; 7.0** | 26; 14 |
+
+The rule stopped 32 of 35 and 158 of 171 bad fast scans (91 % and 92 %). But it is no guarantee: in 4 of the 20 cases it accepted one scan that all three models misread by 80 points. Full results: [summary](results/e23_fresh_models/summary.md).
+
+![Spread of the three models against error on the 12 fields, for the first and the fresh models](results/e23_fresh_models/fig_e23_spread_vs_error.png)
 
 **New specimens, blind labels.** Five public BSE images (Guitar and Nayak): three of a 26 % Cr iron like ours after other heat treatments, two of a 16 % Cr iron, all with an etch the models never saw. Chenxuan Zhang labelled them before any model had read them. The pass marks were written before any label was drawn; the labels, with checksums, were pushed here before the first model ran. All three marks were met: mean error over all 15 readings 2.25 points (limit 5), mean overlap with the labels (IoU) 0.62 (limit 0.6, so only just), no wrong answer accepted.
 
@@ -77,7 +93,7 @@ On the two overview fields of the specimen held 9 h at 980 °C, the models agree
 
 This fits M23C6 growing on M7C3, which Wiengmoon et al. (2004) saw as brighter shells in a 30 % Cr iron. Our alloy has about 26 % Cr, where they saw no clear effect, and we have no diffraction. A rim of M7C3 richer in iron, or etch relief, could also look lighter. So it fits; it is not shown.
 
-**Can the models learn it?** We painted lighter shells into the training images and retrained (designed after seeing these errors). On one field the slow-scan error fell from −3.22 to −0.38 points. On the fast scan the new models still miss the shell (−4.18), and they agree, so the rule does not ask for the slow scan there. We think the shell is too faint after Nital at 0.3 µs, but we have not measured its contrast. The retrained models also accepted 2 wrong answers on the other microscopes, so we did not adopt them ([details](docs/DETAILS.md#25-e16-post-hoc-the-shared-under-call-has-a-likely-cause-and-painted-shells-fix-most-of-it)).
+**Can the models learn it?** We painted lighter shells into the training images and retrained (designed after seeing these errors). On one field the slow-scan error fell from −3.22 to −0.38 points. On the fast scan the new models still miss the shell (−4.18), and they agree, so the rule does not ask for the slow scan there. We think the shell is too faint after Nital at 0.3 µs, but we have not measured its contrast. The retrained models still accepted 2 wrong answers on the other microscopes, so we did not adopt them ([details](docs/DETAILS.md#25-e16-post-hoc-the-shared-under-call-has-a-likely-cause-and-painted-shells-fix-most-of-it)).
 
 ## 6. What counts as carbide can matter more than the model
 
@@ -86,9 +102,9 @@ In the as-cast close-ups a dark band 0.2 to 0.4 µm wide lines the carbides. Pri
 ## 7. What failed, and what to keep in mind
 
 - **Our first rule failed.** The one we wrote down and hashed before training, a fitted error model, accepted 2 and 3 wrong answers of 12 in two of three runs. The rule shown here is the seventh we scored on the same 12 fields ([all seven](docs/DETAILS.md#3-how-we-got-to-e12)).
-- **Better models were not safer.** Retraining with extra images, painted shells or both read the 12 fields better, but accepted 2 or 3 wrong answers of 35 on other microscopes.
+- **Better models were not safer.** Retraining with extra images, painted shells or both read the 12 fields better, but still accepted 2 or 3 wrong answers on other microscopes, no fewer than the fresh models of section 4.
 - **More ideas that did not work out:** a simulation of shorter dwell and an error bar for how well one field stands for the bulk metal failed their own checks. A partial slow rescan missed its mark in the pilot; on the 12 fields it helped, at about three times the beam.
-- **Small numbers.** Three specimens, and each close-up lies inside an overview. Even with 12 independent fields, zero wrong of 12 only says the true rate is probably below 22 %.
+- **Small numbers.** Three specimens, and each close-up lies inside an overview, so the 12 fields are not 12 independent tests.
 - **Other limits.** With limits set on the training specimens only, the rule accepts 7 of 12 and none wrong. When models trained on a single specimen read another training specimen, the rule accepts 2 wrong answers, both 9 h overviews (−5.26 and −5.36 points). Labels are approximate.
 
 Every look at held-out results is logged with its time ([timeline](logs/held_out_looks_timeline.md)).
@@ -122,7 +138,7 @@ Full write-up with every table: [`docs/DETAILS.md`](docs/DETAILS.md). Every comm
 | Fraction error in points, per specimen | 1.97 overall; as cast 2.40, 0 h 1.20, 9 h 2.31 ([tables](results/report_tables/tables.md)) |
 | Segmentation IoU | Mean of three models: fast BSE 0.83, slow BSE 0.89 ([tables](results/e16_shells/tables.md)); blind test 0.62. None for the rule's answer, which averages three fractions |
 | Accepted coverage | 12 of 12 at the 2.5 limit, 9 to 12 over limits from 1 to 4; 27 of 35 on other microscopes ([summary](results/e12_seed_agreement_rule/summary.md)) |
-| Wrong stops, both denominators | 0 of 12 fields and 0 of 12 accepted; other microscopes 0 of 35 and 0 of 27 ([tables](results/report_tables/tables.md)). Other limits: none wrong on the 12 fields from 1 to 4; on other microscopes 2 at 3.5 and 3 at 4.0 |
+| Wrong stops, both denominators | First models: 0 of 12 fields and 0 of 12 accepted; other microscopes 0 of 35 and 0 of 27. Fresh models: 1 of 12 and 1 of 9; 2 of 35 and 2 of 26 ([tables](results/report_tables/tables.md)). Other limits: none wrong on the 12 fields from 1 to 4; on other microscopes 2 at 3.5 and 3 at 4.0 |
 | Error-cost-coverage plot, four controls | [Figure in section 3](results/figures/error_cost_coverage.png) ([numbers](results/figures/error_cost_coverage_numbers.csv)) |
 | Random upgrades as a distribution | All 24 equal-beam choices: 1.81 to 2.85 points ([tables](results/report_tables/tables.md)) |
 | Acquisition sequence and cumulative cost | `agreement_log.csv`, one row per step ([example](results/cards/agreement/agreement_log.csv)) |

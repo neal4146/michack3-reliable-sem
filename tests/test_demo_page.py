@@ -142,6 +142,14 @@ def test_static_numbers(page, data, rows):
     acc = rows[rows["accepted"]]
     largest = float(acc["error_pp"].max())
     want.update(largest_acc=txt(largest), margin=txt(5 - largest))
+    rows23 = pd.read_csv(ROOT / "results/e23_fresh_models/all_trios_rows.csv")
+    for key in ("main", "other"):
+        r23 = rows23[rows23["set"] == key]
+        bad = r23[(r23["fast_estimate"] - r23["reference_fraction"]).abs() > 0.05]
+        new = r23[(r23["trio"] == "3-4-5") & r23["decision"].str.startswith("accept")]
+        want[f"fresh_{key}_acc"] = str(len(new))
+        want[f"fresh_{key}_wrong"] = str(int(((new["final_estimate"] - new["reference_fraction"]).abs() > 0.05).sum()))
+        want[f"caught_{key}"] = f"{100 * (bad['decision'] != 'accept_fast').mean():.0f} %"
     oth = pd.read_csv(ROOT / "results/e12_seed_agreement_rule/other_sem_fast_bse_rows.csv")
     oth = oth[(oth["tau_pp"] == TAU) & (oth["decision"].str.startswith("accept"))]
     want["other_largest"] = txt((100 * (oth["final_estimate"] - oth["reference_fraction"])).abs().max())
