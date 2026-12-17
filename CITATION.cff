@@ -3,7 +3,9 @@ message: "Please also cite the original HCCI dataset (see references and data/RE
 title: "Know when to stop: is the fast SEM scan enough? (MicHack3, challenge 3.19)"
 type: software
 authors:
-  - name: "Neal (neal4146)"
+  - family-names: Mehta
+    given-names: Neal
+    alias: neal4146
   - family-names: Zhang
     given-names: Chenxuan
   - family-names: Bhatia

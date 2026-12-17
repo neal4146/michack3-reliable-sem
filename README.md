@@ -119,7 +119,7 @@ Every look at held-out results is logged with its time ([timeline](logs/held_out
 
 ## 9. Team, earlier work, licence
 
-**Team.** Neal (models, rule, analysis); Chenxuan Zhang (blind labels; checked this repository from a fresh clone on another computer); Priyanshu Bhatia (SEM advice: why SE fails after Nital, the dark band).
+**Team.** Neal Mehta (models, rule, analysis); Chenxuan Zhang (blind labels; checked this repository from a fresh clone on another computer); Priyanshu Bhatia (SEM advice: why SE fails after Nital, the dark band).
 
 **Before the event.** The U-Net script and the idea of a learned reliability check come from Neal's public project [nanowire-segmentation](https://github.com/neal4146/nanowire-segmentation) (no data or weights reused). We also used ImageNet weights, the unchanged starter code and the HCCI dataset. The 12 first models were trained on Monday 14 Dec, 16:50 to 19:08 EST, the evening before the official start.
 
