@@ -80,6 +80,12 @@ def nine_models_ready(runs_root: Path = ROOT / "runs", cache_root: Path = ROOT /
     return missing
 
 
+# evaluate.py makes the E1 to E3 tables; train.py, model.py, augment.py, common.py and predict.py do not import it.
+# It was edited after seeds 0-2 were trained (14 Dec) and before seeds 3-5. Found by the check below on 17 Dec, before
+# any fraction of seeds 3-5 had been read; every other shared file hashes the same.
+NOT_USED_IN_TRAINING = {"evaluate.py"}
+
+
 def same_config_as_seed0(runs_root: Path, fold: str, seed: int) -> None:
     """Same command, code and settings as seed 0 of the fold: the run configs may differ only in seed, time,
     git state, versions, runtime and the list of code files hashed (training code files must hash the same)."""
@@ -87,7 +93,7 @@ def same_config_as_seed0(runs_root: Path, fold: str, seed: int) -> None:
     b = json.loads((run_dir(runs_root, fold, seed) / "config.json").read_text(encoding="utf-8"))
     diff = [k for k in SAME_CONFIG_KEYS if a.get(k) != b.get(k)]
     code = [f for f in set(a.get("code_sha256", {})) & set(b.get("code_sha256", {}))
-            if a["code_sha256"][f] != b["code_sha256"][f]]
+            if a["code_sha256"][f] != b["code_sha256"][f] and f not in NOT_USED_IN_TRAINING]
     if diff or code or b.get("seed") != seed or b.get("fold") != fold:
         raise SystemExit(f"{fold} seed {seed}: run config differs from seed 0 in {diff + code} "
                          f"(or names fold {b.get('fold')} seed {b.get('seed')})")
