@@ -1,8 +1,9 @@
 """demo/index.html: every number on the page equals the result files (read here again, without the build script).
 
 Skips when the page has not been built (scripts/make_demo_page.py). Checks the per-field data the page's
-JavaScript uses, every static number (`data-num` spans), that the JavaScript's tally formulas give the
-published 12-field totals, and that the page is self-contained and under 15 MB.
+JavaScript uses, every static number (`data-num` spans, including part 2, the blind test on new metal, against
+results/e19_new_metal), that the JavaScript's tally formulas give the published 12-field totals, the order of the
+parts, that no experiment code shows outside the Sources section, and that the page is self-contained and under 8 MB.
 """
 
 import ast
@@ -55,10 +56,30 @@ def md_cells(path, label):
 
 
 def test_size_and_self_contained(page):
-    assert PAGE.stat().st_size < 15 * 1024 * 1024
+    assert PAGE.stat().st_size < 8 * 1024 * 1024
     assert not re.search(r'<(script|img|link|iframe|source|video|audio)[^>]+(src|href)="(https?:)?//', page)
     assert "url(http" not in page and "@import" not in page
     assert "data/e19" not in page and "label_new_metal" not in page
+
+
+def visible_text(html_text):
+    """The page's text outside <script>, <style> and the Sources section, tags removed."""
+    t = re.sub(r"<(script|style)\b.*?</\1>", " ", html_text, flags=re.S)
+    t = re.sub(r'<section id="sources".*?</section>', " ", t, flags=re.S)
+    return re.sub(r"<[^>]+>", " ", t)
+
+
+def test_parts_in_order_and_plain(page):
+    ids = re.findall(r'<section id="([a-z]+)"', page)
+    assert ids == ["play", "newmetal", "trap", "shell", "limits", "sources"]
+    nav = re.findall(r'<a href="#([a-z]+)"><b>(\d)</b>', page)
+    assert nav == [("play", "1"), ("newmetal", "2"), ("trap", "3"), ("shell", "4"), ("limits", "5")]
+    for sec, no in nav:
+        assert re.search(rf'<section id="{sec}".*?<span class="no">{no}</span>', page, re.S), sec
+    text = visible_text(page)
+    assert not re.search(r"\bE\d{1,2}\b", text), re.search(r".{0,40}\bE\d{1,2}\b.{0,40}", text).group(0)
+    assert not re.search(r"pending|not been run|not run yet", text, re.I)
+    assert "Guitar" in text and "17952701" in text and "17722651" in text and "CC BY 4.0" in text
 
 
 def test_fields_equal_rows(data, rows):
@@ -165,6 +186,43 @@ def test_static_numbers(page, data, rows):
     ir = ir[(ir["tau_pp"] == TAU) & ir["accepted"] & (ir["error_pp"] > 5)].sort_values("roi")
     for i, r in enumerate(ir.itertuples()):
         want[f"inner_err_{i}"] = txt(r.signed_error_pp, sign=True)
+
+    # part 2: the blind test on new metal, starter-only models, three readers x five images
+    nm = pd.read_csv(ROOT / "results/e19_new_metal/score_readers.csv")
+    nm = nm[nm["set"] == "starter"]
+    assert len(nm) == 15 and not (nm["accepted"] & (nm["error_pp"] > 5)).any()
+    assert (nm["accepted"] == (nm["range_pp"] <= TAU)).all()
+    pct = lambda f: f"{100 * f:.1f} %"  # noqa: E731
+    for row, g in nm.groupby("row"):
+        want[f"nm_r{row}_label"] = pct(g["reference"].iloc[0])
+        for x in g.itertuples():
+            k = f"nm_r{row}_{x.fold.split('_', 1)[1].lower()}"
+            want[f"{k}_read"] = pct(x.estimate)
+            want[f"{k}_err"] = txt(x.signed_error_pp, sign=True)
+            want[f"{k}_range"] = txt(x.range_pp)
+    acc = nm[nm["accepted"]]
+    bad = nm[nm["error_pp"] > 5]
+    assert len(bad) == 1 and not bool(bad["accepted"].iloc[0])
+    bad = bad.iloc[0]
+    want.update(nm_n="15", nm_acc=str(len(acc)), nm_largest=txt(acc["error_pp"].max(), 1), nm_bad_n="1",
+                nm_bad_err=f"{bad['error_pp']:.0f}", nm_bad_read=pct(bad["estimate"]), nm_bad_label=pct(bad["reference"]),
+                nm_bad_range=txt(bad["range_pp"], 1))
+    assert (want["nm_acc"], want["nm_largest"], want["nm_bad_read"], want["nm_bad_label"]) == ("11", "1.6", "29.1 %", "7.7 %")
+    si = pd.read_csv(ROOT / "results/e19_new_metal/score_images.csv")
+    si = si[(si["set"] == "starter") & (si["fold"] == bad["fold"]) & (si["page_id"] == bad["page_id"])].set_index("seed")
+    for s in range(3):
+        want[f"nm_bad_t{s + 1}"] = pct(si.loc[s, "fraction"])
+    others = nm[(nm["page_id"] == bad["page_id"]) & (nm["fold"] != bad["fold"])].sort_values("fold")
+    for i, x in enumerate(others.itertuples()):
+        want[f"nm_bad_o{i}"] = pct(x.estimate)
+    refused = nm[~nm["accepted"]]
+    ok = refused[refused["error_pp"] <= 5]
+    want.update(nm_refused=str(len(refused)), nm_refused_ok=str(len(ok)), nm_refused_ok_max=txt(ok["error_pp"].max(), 1))
+    refs = nm.groupby("page_id")["reference"].first()
+    want.update(nm_ref_min=pct(refs.min()), nm_ref_max=pct(refs.max()), nm_zero=str(int((100 * refs <= 5).sum())))
+    v = json.loads((ROOT / "results/e19_new_metal/numbers.json").read_text(encoding="utf-8"))
+    want.update(nm_mean_err=txt(v["verdict_starter_only"]["mean_error_pp"]), nm_iou=txt(v["verdict_starter_only"]["mean_iou"]),
+                nm_iou_mark=f"{v['reading']['mean_iou_at_least']:.1f}", nm_err_mark=f"{v['reading']['mean_error_at_most_pp']:.0f}")
 
     tree = ast.parse((ROOT / "scripts/e16_shells.py").read_text(encoding="utf-8"))
     consts = {t.id: n.value for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}

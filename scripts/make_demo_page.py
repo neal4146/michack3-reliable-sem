@@ -8,7 +8,11 @@ Every number on the page is read here from the result files (never typed in) and
 in the page's Sources section; tests/test_demo_page.py re-reads the files and compares. Masks come from the
 cached starter-only maps (cache/probs/outer_*); the E16 maps of the two Overviews are predicted once with
 scripts/e16_evaluate.py's own loop and checked equal, fraction for fraction, to results/e16_shells/e1_roi_results.csv.
-Reads nothing from data/e19 or tools/label_new_metal. Writes only demo/ and cache/demo_e16/.
+Part 2 (new metal, the blind test) reads its numbers from results/e19_new_metal/ (score_readers.csv, score_images.csv,
+numbers.json, manifest.csv), the five labelled images and their hand labels only through scripts/e19_predict.py's
+guard (guarded_inputs, imported), and the three trainings' maps of the refused image from cache/fig_new_metal/
+(written by scripts/fig_new_metal.py --predict, which checks them against results/e19_new_metal/predictions.csv).
+Never reads tools/label_new_metal. Writes only demo/ and cache/demo_e16/.
 """
 
 from __future__ import annotations
@@ -38,7 +42,7 @@ TRAP_FOLD = "outer_Q980_9h_AC"
 TRAP_ROIS = ("Q980_9h_AC_Overview_Nital", "Q980_9h_AC_Overview_Vilella")
 SEEDS = (0, 1, 2)
 TAU = 2.5  # the named value of the E12 sweep
-MAX_BYTES = 15 * 1024 * 1024
+MAX_BYTES = 8 * 1024 * 1024
 
 F_E12 = "results/e12_seed_agreement_rule"
 F_ROWS = f"{F_E12}/main_fields_rows.csv"
@@ -52,12 +56,21 @@ F_E17 = "results/e17_combined/numbers.json"
 F_INDEX = "data/processed/index.json"
 F_SOURCE = "data/source.json"
 F_E19_CHOICES = "logs/e19_choices_before_run.md"
-F_E19_DONE = "results/e19_new_metal/summary.md"  # only its existence is checked, never read
+F_E19_DONE = "results/e19_new_metal/summary.md"
+F_E19_READERS = "results/e19_new_metal/score_readers.csv"
+F_E19_IMAGES = "results/e19_new_metal/score_images.csv"
+F_E19_NUMBERS = "results/e19_new_metal/numbers.json"
+F_E19_MANIFEST = "results/e19_new_metal/manifest.csv"
+F_E19_PROV = "results/e19_new_metal/predict_provenance.json"
+F_E19_MAPS = "cache/fig_new_metal/check.json"
+E19_MAPS = ROOT / "cache" / "fig_new_metal"
+E19_SET = "starter"
+E19_FOLDS = ("outer_AsCast", "outer_Q980_0h_WC", "outer_Q980_9h_AC")
 
 SPECIMENS = ("AsCast", "Q980_0h_WC", "Q980_9h_AC")
 FIELD_ORDER = [f"{s}_{k}_{e}" for s in SPECIMENS for k in ("Overview", "Detail") for e in ("Nital", "Vilella")]
-MODEL_SETS = (("starter", "Starter images only"), ("e15", "E15: + images from 2 other microscopes"),
-              ("e16", "E16: + painted shells"), ("e17", "E17: both"))
+MODEL_SETS = (("starter", "Starter images only"), ("e15", "+ images from 2 other microscopes"),
+              ("e16", "+ painted shells"), ("e17", "+ both"))
 
 
 # ------------------------------------------------------------------ E16 maps (GPU, once)
@@ -312,13 +325,164 @@ def collect(N: Numbers) -> dict:
         N.add(f"inner_err_{i}", float(r.signed_error_pp), signed(r.signed_error_pp),
               f"Inner wrong accept: {r.roi} read by {r.inner_model} (points)", F_INNER)
         inner_named.append(r.roi)
-    blind_run = (ROOT / F_E19_DONE).exists()  # existence only; the file is never read here
-    if not (ROOT / F_E19_CHOICES).exists():
-        raise SystemExit(f"missing {F_E19_CHOICES}")
+    if not (ROOT / F_E19_CHOICES).exists() or not (ROOT / F_E19_DONE).exists():
+        raise SystemExit(f"missing {F_E19_CHOICES} or {F_E19_DONE}: the blind test must have been run")
 
     source = json.loads((ROOT / F_SOURCE).read_text(encoding="utf-8"))
     return {"fields": fields, "scale_half": scale_half, "tau": TAU, "tol": tol, "model_sets": model_sets,
-            "inner_named": inner_named, "blind_run": blind_run, "source": source}
+            "inner_named": inner_named, "source": source}
+
+
+# ------------------------------------------------------------------ part 2: new metal (the blind test)
+
+
+def e19_condition(m) -> str:
+    """'16 % Cr, 800 °C, 0 h, water-quenched' from a row of results/e19_new_metal/manifest.csv (heating rate left out)."""
+    temp, _, hold, cool = [x.strip() for x in str(m["condition"]).split(",")]
+    return f"{m['alloy']}, {temp.replace(' C', ' °C')}, {hold}, {cool}"
+
+
+def collect_e19(N: Numbers) -> dict:
+    """The 15 starter-only readings of the blind test and the numbers part 2 shows, each with its source file."""
+    r = pd.read_csv(ROOT / F_E19_READERS)
+    r = r[r["set"] == E19_SET].copy()
+    if len(r) != 15 or set(r["fold"]) != set(E19_FOLDS) or r["page_id"].nunique() != 5:
+        raise SystemExit(f"{F_E19_READERS}: expected 5 images x 3 readers of the starter-only models")
+    nums = json.loads((ROOT / F_E19_NUMBERS).read_text(encoding="utf-8"))
+    v = nums["verdict_starter_only"]
+    tau, tol = float(nums["tau_pp"]), float(nums["tolerance_pp"])
+    if tau != TAU or tol != 5.0:
+        raise SystemExit("the blind test used another limit or tolerance")
+    if (r["accepted"] != (r["range_pp"] <= tau)).any() or (r["wrong_accept"] != (r["accepted"] & (r["error_pp"] > tol))).any():
+        raise SystemExit(f"{F_E19_READERS}: decisions do not recount")
+    if abs(r.groupby("fold")["error_pp"].mean().mean() - v["mean_error_pp"]) > 1e-9:
+        raise SystemExit("mean error does not recount from the readings")
+    man = pd.read_csv(ROOT / F_E19_MANIFEST).set_index("row")
+    img = pd.read_csv(ROOT / F_E19_IMAGES)
+    img = img[img["set"] == E19_SET].set_index(["fold", "page_id", "seed"])
+
+    images = []
+    for row, g in r.groupby("row", sort=True):
+        g = g.set_index("fold")
+        if g["reference"].nunique() != 1:
+            raise SystemExit(f"row {row}: references differ")
+        ref = float(g["reference"].iloc[0])
+        key = f"nm_r{row}"
+        N.add(f"{key}_label", ref, pct(ref), f"New metal, row {row} ({g['page_id'].iloc[0]}): hand-labelled carbide fraction",
+              F_E19_READERS)
+        cells = []
+        for fold in E19_FOLDS:
+            x = g.loc[fold]
+            k = f"{key}_{fold.split('_', 1)[1].lower()}"
+            N.add(f"{k}_read", float(x["estimate"]), pct(x["estimate"]),
+                  f"New metal, row {row}, models without {fold.split('_', 1)[1]}: reading (mean of three trainings)", F_E19_READERS)
+            N.add(f"{k}_err", float(x["signed_error_pp"]), signed(x["signed_error_pp"]),
+                  f"New metal, row {row}, models without {fold.split('_', 1)[1]}: error (points)", F_E19_READERS)
+            N.add(f"{k}_range", float(x["range_pp"]), plain(x["range_pp"]),
+                  f"New metal, row {row}, models without {fold.split('_', 1)[1]}: spread of the three trainings (points)",
+                  F_E19_READERS)
+            cells.append({"fold": fold, "key": k, "accepted": bool(x["accepted"]), "bad": bool(x["error_pp"] > tol)})
+        images.append({"row": int(row), "page_id": str(g["page_id"].iloc[0]), "key": key,
+                       "condition": e19_condition(man.loc[row]), "cells": cells})
+
+    acc = r[r["accepted"]]
+    N.add("nm_n", len(r), str(len(r)), "New metal: readings (5 images x 3 readers, starter-only models)", F_E19_READERS)
+    N.add("nm_acc", len(acc), str(len(acc)), "New metal: readings accepted (spread of the three trainings at most 2.5 points)",
+          F_E19_READERS)
+    largest = float(acc["error_pp"].max())
+    N.add("nm_largest", largest, plain(largest, 1), "New metal: largest error among the accepted readings (points)",
+          F_E19_READERS)
+    bad = r[r["error_pp"] > tol]
+    if len(bad) != 1 or bool(bad["accepted"].iloc[0]):
+        raise SystemExit("expected exactly one reading more than 5 points off, refused")
+    bad = bad.iloc[0]
+    N.add("nm_bad_n", len(r[r["error_pp"] > tol]), "1", "New metal: readings more than 5 points off", F_E19_READERS)
+    N.add("nm_bad_err", float(bad["error_pp"]), plain(bad["error_pp"], 0),
+          "New metal: error of the one bad reading (points)", F_E19_READERS)
+    N.add("nm_bad_read", float(bad["estimate"]), pct(bad["estimate"]), "New metal: the bad reading", F_E19_READERS)
+    N.add("nm_bad_label", float(bad["reference"]), pct(bad["reference"]), "New metal: hand label of the bad reading's image",
+          F_E19_READERS)
+    N.add("nm_bad_range", float(bad["range_pp"]), plain(bad["range_pp"], 1),
+          "New metal: spread of the three trainings behind the bad reading (points)", F_E19_READERS)
+    seeds = []
+    for s in SEEDS:
+        f = float(img.loc[(bad["fold"], bad["page_id"], s), "fraction"])
+        seeds.append(f)
+        N.add(f"nm_bad_t{s + 1}", f, pct(f), f"New metal: the bad reading, training {s + 1} (seed {s})", F_E19_IMAGES)
+    if abs(np.mean(seeds) - bad["estimate"]) > 1e-12 or abs(100 * (max(seeds) - min(seeds)) - bad["range_pp"]) > 1e-9:
+        raise SystemExit("the three trainings do not give the bad reading")
+    others = r[(r["page_id"] == bad["page_id"]) & (r["fold"] != bad["fold"])].sort_values("fold")
+    for i, o in enumerate(others.itertuples()):
+        N.add(f"nm_bad_o{i}", float(o.estimate), pct(o.estimate),
+              f"New metal: the bad reading's image, read by the models without {o.fold.split('_', 1)[1]}", F_E19_READERS)
+    refused_ok = r[~r["accepted"] & (r["error_pp"] <= tol)]
+    N.add("nm_refused", int((~r["accepted"]).sum()), str(int((~r["accepted"]).sum())), "New metal: readings refused",
+          F_E19_READERS)
+    N.add("nm_refused_ok", len(refused_ok), str(len(refused_ok)), "New metal: refused readings within 5 points of the label",
+          F_E19_READERS)
+    N.add("nm_refused_ok_max", float(refused_ok["error_pp"].max()), plain(refused_ok["error_pp"].max(), 1),
+          "New metal: largest error among the refused readings within 5 points (points)", F_E19_READERS)
+    refs = r.groupby("page_id")["reference"].first()
+    N.add("nm_ref_min", float(refs.min()), pct(refs.min()), "New metal: smallest hand-labelled fraction", F_E19_READERS)
+    N.add("nm_ref_max", float(refs.max()), pct(refs.max()), "New metal: largest hand-labelled fraction", F_E19_READERS)
+    zero = int((100 * refs <= tol).sum())
+    N.add("nm_zero", zero, str(zero), "New metal: images an answer of 0 % would get within 5 points", F_E19_READERS)
+    N.add("nm_mean_err", float(v["mean_error_pp"]), plain(v["mean_error_pp"]),
+          "New metal: mean error, mean of the three readers (pass mark: at most 5 points)", F_E19_NUMBERS)
+    N.add("nm_iou", float(v["mean_iou"]), plain(v["mean_iou"]),
+          "New metal: mean overlap (IoU) with the hand label (pass mark: at least 0.6)", F_E19_NUMBERS)
+    N.add("nm_iou_mark", float(nums["reading"]["mean_iou_at_least"]), f"{nums['reading']['mean_iou_at_least']:.1f}",
+          "New metal: pass mark for the mean overlap", F_E19_NUMBERS)
+    N.add("nm_err_mark", float(nums["reading"]["mean_error_at_most_pp"]), f"{nums['reading']['mean_error_at_most_pp']:.0f}",
+          "New metal: pass mark for the mean error (points)", F_E19_NUMBERS)
+    if v["verdict"] != "transfers" or v["wrong_accepts_total"] != 0:
+        raise SystemExit("part 2 is written for the verdict 'transfers' with no wrong accept")
+    return {"images": images, "bad_page": str(bad["page_id"]), "bad_fold": str(bad["fold"]), "bad_row": int(bad["row"]),
+            "bad_condition": e19_condition(man.loc[int(bad["row"])]), "bad_seeds": seeds}
+
+
+def outline_halo_layer(lab: np.ndarray) -> np.ndarray:
+    """The label outline in ink over a light halo, so that it shows on dark and on light grey."""
+    out = np.zeros(lab.shape + (4,), np.uint8)
+    cs, _ = cv2.findContours(lab.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    cv2.drawContours(out, cs, -1, (255, 255, 255, 215), 4)
+    cv2.drawContours(out, cs, -1, (*OVERLAY["label"], 255), 2)
+    return out
+
+
+def pictures_e19(nm: dict) -> dict:
+    """Thumbnails of the five images (through scripts/e19_predict.py's guard) and the refused reading: the image, the
+    hand label's outline and what each of the three trainings called (cache/fig_new_metal, checked there)."""
+    import e19_predict as P
+
+    check_p = ROOT / F_E19_MAPS
+    check = json.loads(check_p.read_text(encoding="utf-8")) if check_p.exists() else {}
+    if not check.get("all_within") or check.get("refused") != nm["bad_page"] or check.get("fold") != nm["bad_fold"]:
+        raise SystemExit("run scripts/fig_new_metal.py --predict first (cache/fig_new_metal missing, not checked, or other)")
+    prov = json.loads((ROOT / F_E19_PROV).read_text(encoding="utf-8"))
+    inputs = P.guarded_inputs(P.ROOT, prov["reference_labeller"], allow_partial=True)  # refuses unless every check passes
+    ims = {im["page_id"]: im for im in inputs["images"]}
+    if {i["page_id"] for i in nm["images"]} != set(ims):
+        raise SystemExit("the guard gave other images than the scored ones")
+    pics = {"thumbs": {}}
+    for i in nm["images"]:
+        pics["thumbs"][i["page_id"]] = data_uri(resized(ims[i["page_id"]]["image"], 168), quality=72)
+    size = 560
+    im = ims[nm["bad_page"]]
+    lab = im["labels"][inputs["reference"]]
+    ref = resized(((lab == 1) | (lab == 2)).astype(np.float32), size) > 0.5
+    called = []
+    for s in SEEDS:
+        m = np.load(E19_MAPS / f"{nm['bad_page']}_seed{s}.npy").astype(np.float32) > 0.5
+        f = float(m.mean())  # the whole field, no unsure pixels left out: a check on the map, not the score
+        frac = check["maps"][f"{nm['bad_page']} seed{s}"]["fraction"]
+        if abs(frac - nm["bad_seeds"][s]) * 100 > 0.01 or abs(f - frac) * 100 > 0.5:
+            raise SystemExit(f"seed {s}: the cached map does not give the scored reading")
+        called.append(data_uri(rgba_layer(resized(m.astype(np.float32), size) > 0.5, OVERLAY["called"], 0.55), "png"))
+        del m
+    pics["bad"] = {"base": data_uri(resized(im["image"], size), quality=82), "label": data_uri(outline_halo_layer(ref), "png"),
+                   "called": called}
+    return pics
 
 
 # ------------------------------------------------------------------ pictures
@@ -534,6 +698,60 @@ def render(data: dict, pics: dict, N: Numbers) -> str:
 
     trap_html = trap_panel(TRAP_ROIS[0], "n", True) + trap_panel(TRAP_ROIS[1], "v", False)
 
+    # part 2: new metal
+    nm, nmp = data["nm"], pics["nm"]
+    heads = "".join(f'<th scope="col">Models trained<br>without {e(f.split("_", 1)[1])}</th>' for f in E19_FOLDS)
+    nm_rows = []
+    for im in nm["images"]:
+        cells = []
+        for c in im["cells"]:
+            k = c["key"]
+            cls = "bad" if c["bad"] else ("acc" if c["accepted"] else "ref")
+            dec = "accepted" if c["accepted"] else "refused"
+            cells.append(f'<td class="{cls}"><span class="rd">{N(f"{k}_read")}</span> <span class="er">{N(f"{k}_err")}</span>'
+                         f'<span class="sub">spread {N(f"{k}_range")} · <span class="dc">{"✓" if c["accepted"] else "✕"} {dec}</span></span></td>')
+        lab = N(f"{im['key']}_label")
+        nm_rows.append(f'<tr><th scope="row"><img src="{nmp["thumbs"][im["page_id"]]}" alt="New-metal image: '
+                       f'{e(im["condition"])}" width="64" height="64"><span class="cond">{e(im["condition"])}</span>'
+                       f'<span class="lab">label {lab}</span></th>{"".join(cells)}</tr>')
+    bad_without = e(nm["bad_fold"].split("_", 1)[1])
+    nm_cells = []
+    for i in range(4):
+        layer = "" if i == 0 else f'<img src="{nmp["bad"]["called"][i - 1]}" alt="">'
+        cap = f"Hand label: {N('nm_bad_label')}" if i == 0 else f"Training {i}: {N(f'nm_bad_t{i}')}"
+        what = "the hand label's outline" if i == 0 else f"what training {i} called carbide"
+        nm_cells.append(f'<div class="nm-cell"><div class="nm-pic" role="img" aria-label="Refused image with {what}">'
+                        f'{layer}</div><span class="nm-cap">{cap}</span></div>')
+    nm_pics = "".join(nm_cells)
+    nm_html = f'''
+ <div class="stats nm-stats">
+  <div><span class="k">Readings accepted</span><span class="v">{N("nm_acc")} of {N("nm_n")}</span></div>
+  <div><span class="k">Largest error among them</span><span class="v">{N("nm_largest")} points</span></div>
+  <div><span class="k">Readings more than %%N:tol%% points off</span><span class="v">{N("nm_bad_n")}, refused</span></div>
+ </div>
+ <div class="nm">
+  <div class="card nm-tab">
+   <h3>Five images, three readers</h3>
+   <p class="small muted">Each column is one of the three model sets of part 1 (one U-Net trained three times, leaving out one original specimen). On new metal every set reads every image: 15 readings, each the mean of three trainings, accepted if the three agree within %%N:tau%% points.</p>
+   <div class="nmt-wrap"><table class="nmt">
+    <thead><tr><th scope="col">Image and hand label</th>{heads}</tr></thead>
+    <tbody>{"".join(nm_rows)}</tbody>
+   </table></div>
+   <p class="note">Reading, then its error against the label in points. Pass marks written down beforehand: mean error at most {N("nm_err_mark")} points (here {N("nm_mean_err")}), mean overlap with the hand label at least {N("nm_iou_mark")} (here {N("nm_iou")}, only just), no wrong accept (none). {N("nm_refused")} readings were refused: the bad one, and {N("nm_refused_ok")} that were within {N("nm_refused_ok_max")} points.</p>
+  </div>
+  <figure class="card nm-fig">
+   <h3>The refused reading</h3>
+   <div class="nm-grid">{nm_pics}</div>
+   <figcaption>
+    <p><b>{e(nm["bad_condition"])}</b>, read by the models trained without {bad_without}. <span class="sw sw-called" style="width:12px;height:9px;vertical-align:0"></span> what each training called carbide; outline: the hand label. Each training calls part of the grey matrix carbide, by different amounts, so the three disagree by {N("nm_bad_range")} points and the rule refuses: {N("nm_bad_read")} against a label of {N("nm_bad_label")}, {N("nm_bad_err")} points off. The other two readers read this image as {N("nm_bad_o0")} and {N("nm_bad_o1")}, both accepted.</p>
+    <p class="small muted">Each image is read as four 1024-pixel crops, so the straight edge across the middle is a crop border. Images: M. A. Guitar and U. P. Nayak, Zenodo <a href="https://doi.org/10.5281/zenodo.17952701">17952701</a> and <a href="https://doi.org/10.5281/zenodo.17722651">17722651</a>, CC BY 4.0; fields 39 µm wide, downsampled.</p>
+   </figcaption>
+  </figure>
+ </div>
+ <p class="nm-lim"><b>Limits.</b> These fields hold little carbide ({N("nm_ref_min")} to {N("nm_ref_max")}), so {N("tol")} points is an easy limit: answering “0 %” would pass on {N("nm_zero")} of the 5 images. Slow scans only, so the fast-scan step was not tested. One labeller; the same laboratory and alloy family; five images.</p>'''
+    nm_css = (f'.nm-pic{{background-image:url({nmp["bad"]["base"]})}}'
+              f'.nm-pic::after{{background-image:url({nmp["bad"]["label"]})}}')
+
     pn = pics["trap"][TRAP_ROIS[0]]
     painted = pics["painted"]
     p_names = [f'{p["roi"].split("_Overview")[0].split("_Detail")[0]}, {"slow" if p["view"] == "bse_high" else "fast"} scan' for p in painted]
@@ -566,8 +784,14 @@ def render(data: dict, pics: dict, N: Numbers) -> str:
          "2 fields", "scripts/e16_evaluate.py, results/e16_shells/diagnosis.csv"),
         ("Literature: M23C6 shell on M7C3 in a 30 % Cr iron; no clear effect up to about 28 % Cr; this alloy about 26 % Cr",
          "Wiengmoon et al. 2004; Guitar et al. 2023", "04_Reference/Shell_Finding_and_New_Ideas_2026-12-15.md §1 (outside the repo)"),
-        ("Blind test on new metal: prepared, not run when this page was built (only the existence of a results file is checked)",
-         "run" if data["blind_run"] else "not run", F_E19_CHOICES),
+        ("Blind test on new metal (E19): choices fixed and labels hashed before any model read an image; run once, "
+         "2026-12-17", "run", f"{F_E19_CHOICES}, {F_E19_PROV}, {F_E19_DONE}"),
+        ("New metal: the five labelled images and hand labels, read through the label guard; thumbnails at 168 px, the "
+         "refused image at 560 px", "5 images", "Zenodo 17952701 and 17722651 (CC BY 4.0), scripts/e19_predict.py "
+         "guarded_inputs, results/e19_new_metal/prepared.csv"),
+        ("New metal: what each training of the refused reading called carbide (p > 0.5), made again for the figure; "
+         "each fraction equals results/e19_new_metal/predictions.csv", "3 maps",
+         f"{F_E19_MAPS} (scripts/fig_new_metal.py --predict)"),
     ))
 
     src = data["source"]
@@ -579,9 +803,8 @@ def render(data: dict, pics: dict, N: Numbers) -> str:
               "painted": [{"original": p["original"], "painted": p["painted"]} for p in painted]}
     built = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
 
-    blind = ("A blind test on new images with new labels is prepared, its choices fixed before any chosen image was opened "
-             f"(<code>{F_E19_CHOICES}</code>). " + ("It has been run; its results are not shown here." if data["blind_run"]
-                                                    else "It has not been run yet."))
+    blind = ("The blind test in part 2 is small: five images, one labeller, little carbide. It shows the rule refusing a "
+             "bad reading once on new metal, not that it always will.")
 
     body = TEMPLATE
     for key, val in {
@@ -596,6 +819,7 @@ def render(data: dict, pics: dict, N: Numbers) -> str:
         "DATA": _json(payload), "IMAGES": _json(images),
         "AUTHORS": e(authors), "DOI": e(src["doi"]), "LICENSE": e(src["license"].replace("-", " ")),
         "BLIND": blind, "BUILT": e(built), "NSRC": str(src_rows.count("<tr>")),
+        "NEWMETAL": nm_html, "NM_CSS": nm_css,
     }.items():
         body = body.replace(f"%%{key}%%", val)
     for key in re.findall(r"%%N:([a-z0-9_]+)%%", body):
@@ -748,6 +972,42 @@ label.range{display:flex; align-items:center; gap:10px; font-size:.8rem; color:v
 label.range input{flex:1; accent-color:var(--accent)}
 
 /* part 2 */
+.nm-stats{grid-template-columns:repeat(3, auto); margin:0 0 14px}
+.nm{display:grid; grid-template-columns:minmax(520px, 1.2fr) minmax(340px, 1fr); gap:20px; align-items:start}
+.nm .small{margin:0 0 10px; max-width:720px}
+.nmt-wrap{overflow-x:auto}
+table.nmt{border-collapse:collapse; width:100%; font-size:.88rem}
+table.nmt th,table.nmt td{padding:6px 8px; border-bottom:1px solid var(--grid); text-align:right; vertical-align:middle}
+table.nmt thead th{color:var(--ink2); font-weight:500; font-size:.76rem; vertical-align:bottom}
+table.nmt thead th:first-child{text-align:left}
+table.nmt tbody th{text-align:left; font-weight:400; display:grid; grid-template-columns:64px 1fr; column-gap:10px; align-items:center; min-width:250px}
+table.nmt tbody th img{grid-row:1/3; display:block; width:64px; height:64px; border-radius:5px}
+table.nmt .cond{font-size:.82rem; line-height:1.25; align-self:end}
+table.nmt .lab{font-size:.82rem; color:var(--ink2); align-self:start}
+table.nmt .lab .num{color:var(--ink); font-weight:600}
+table.nmt td .rd{font-weight:650; font-size:.98rem}
+table.nmt td .er{font-size:.78rem; color:var(--ink2)}
+table.nmt td .sub{display:block; font-size:.74rem; color:var(--ink2); white-space:nowrap}
+table.nmt td.acc .dc{color:var(--good); font-weight:600}
+table.nmt td.ref .dc{color:var(--ink2); font-weight:600}
+table.nmt td.bad{background:color-mix(in srgb, var(--bad) 13%, transparent); box-shadow:inset 3px 0 0 var(--bad)}
+table.nmt td.bad .er{color:var(--bad); font-weight:600}
+table.nmt td.bad .dc{color:var(--ink); font-weight:700}
+.nm-fig{margin:0}
+.nm-grid{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; max-width:min(100%, calc(100vh - 190px))}
+.nm-cell{min-width:0}
+.nm-pic{position:relative; width:100%; aspect-ratio:1; background-size:cover; background-position:center; border-radius:6px; overflow:hidden; background-color:#000}
+.nm-pic img{position:absolute; inset:0; width:100%; height:100%; display:block}
+.nm-pic::after{content:""; position:absolute; inset:0; background-size:cover; background-position:center}
+.nm-cap{display:block; font-size:.84rem; margin:3px 0 0}
+.nm-cap .num{font-weight:650}
+.nm-fig figcaption p{margin:10px 0 0; font-size:.88rem; max-width:640px}
+.nm-fig figcaption p.small{font-size:.78rem}
+.nm-lim{max-width:1180px; margin:14px 0 0; font-size:.9rem; color:var(--ink2)}
+.nm-lim b{color:var(--ink)}
+%%NM_CSS%%
+
+/* part 3 */
 .tabs{display:flex; gap:6px; margin:0 0 12px}
 .tabs button{font:inherit; font-size:.9rem; padding:7px 14px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer}
 .tabs button[aria-selected="true"]{border-color:var(--accent); background:var(--accent-wash); color:var(--accent-strong); font-weight:600}
@@ -768,7 +1028,7 @@ fieldset.layers input{accent-color:var(--accent); width:16px; height:16px; margi
 .metal{max-width:640px; font-size:.9rem; border-left:3px solid var(--axis); padding:2px 0 2px 12px; margin:14px 0 0}
 .metal p{margin:0 0 6px}
 
-/* part 3 */
+/* part 4 */
 .shell{display:grid; grid-template-columns:repeat(2, minmax(280px, min(440px, calc(100vh - 300px)))) minmax(320px,1fr); gap:20px; align-items:start}
 .shell .seg{margin:0 0 8px}
 table.res{border-collapse:collapse; width:100%; font-size:.9rem; margin:0 0 10px}
@@ -779,7 +1039,7 @@ table.res tr.hl td{font-weight:650}
 .note{font-size:.84rem; color:var(--ink2); margin:8px 0 0}
 .tag{display:inline-block; font-size:.72rem; font-weight:600; padding:1px 7px; border-radius:9px; border:1px solid var(--ink2); color:var(--ink2); vertical-align:2px; margin-left:6px}
 
-/* part 4 */
+/* part 5 */
 .limits{display:grid; grid-template-columns:minmax(420px, 1.1fr) minmax(320px, 1fr); gap:24px; align-items:start}
 table.ms{border-collapse:collapse; width:100%; font-size:.9rem}
 table.ms th,table.ms td{padding:7px 8px; border-bottom:1px solid var(--grid); text-align:right; vertical-align:middle}
@@ -804,13 +1064,17 @@ ul.lim li{margin:0 0 8px}
 footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem; color:var(--ink2)}
 
 @media (max-width: 1180px){
+  html{scroll-padding-top:104px}
   .play{grid-template-columns:minmax(250px,300px) 1fr}
   .play .side{grid-column:1/-1}
   .shell{grid-template-columns:1fr 1fr}
   .shell .res-col{grid-column:1/-1}
+  .nm{grid-template-columns:1fr}
+  .nm-fig{max-width:720px}
 }
 @media (max-width: 860px){
-  .play,.tpanel,.shell,.limits{grid-template-columns:1fr}
+  .play,.tpanel,.shell,.limits,.nm{grid-template-columns:1fr}
+  .nm-stats{grid-template-columns:1fr 1fr}
 }
 </style>
 </head>
@@ -818,7 +1082,7 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
 <header class="top"><div class="in">
  <h1>Is this fast scan enough?<span>Carbide area fraction in high-chromium cast iron, from a fast SEM scan</span></h1>
  <nav aria-label="Parts">
-  <a href="#play"><b>1</b>Pick a field</a><a href="#trap"><b>2</b>The trap</a><a href="#shell"><b>3</b>Teaching the shell</a><a href="#limits"><b>4</b>Where it fails</a><a href="#sources">Sources</a>
+  <a href="#play"><b>1</b>Pick a field</a><a href="#newmetal"><b>2</b>New metal</a><a href="#trap"><b>3</b>The trap</a><a href="#shell"><b>4</b>Teaching the shell</a><a href="#limits"><b>5</b>Where it fails</a><a href="#sources">Sources</a>
  </nav>
 </div></header>
 <main>
@@ -873,8 +1137,14 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
  </div>
 </section>
 
+<section id="newmetal" aria-labelledby="h-newmetal">
+ <h2 id="h-newmetal"><span class="no">2</span>New metal: the blind test</h2>
+ <p class="lede">The same frozen models and rule read five slow scans of two other cast irons from the same laboratory (16 % and 26 % Cr, new heat treatments, an etch the models never saw). A team member who saw no model output drew the carbide by hand, and the models, the rule and the pass marks were frozen and pushed to the repository before any model read an image.</p>
+ %%NEWMETAL%%
+</section>
+
 <section id="trap" aria-labelledby="h-trap">
- <h2 id="h-trap"><span class="no">2</span>The trap: all three trainings agree, and all read low</h2>
+ <h2 id="h-trap"><span class="no">3</span>The trap: all three trainings agree, and all read low</h2>
  <p class="lede">The two Overview fields of Q980_9h_AC, the specimen with the 9-hour heat treatment. Drag across the slow scan to compare it with what the models did.</p>
  <div class="tabs" role="tablist" aria-label="Field">
   <button type="button" role="tab" id="tab-n" aria-controls="trap-n" aria-selected="true">Overview, Nital</button>
@@ -884,8 +1154,8 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
 </section>
 
 <section id="shell" aria-labelledby="h-shell">
- <h2 id="h-shell"><span class="no">3</span>Teaching the shell <span class="tag">post hoc</span></h2>
- <p class="lede">Designed after seeing these errors: retrain the three models with a lighter shell painted into the carbides of the training images (E16). No image of the 9-hour specimen is used in training.</p>
+ <h2 id="h-shell"><span class="no">4</span>Teaching the shell <span class="tag">post hoc</span></h2>
+ <p class="lede">Designed after seeing these errors: retrain the three models with a lighter shell painted into the carbides of the training images. No image of the 9-hour specimen is used in training.</p>
  <div class="shell">
   <div class="card">
    <h3>A painted training example</h3>
@@ -907,14 +1177,14 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
    <div class="seg" id="e-seg" role="group" aria-label="Which scan the models read"><button type="button" data-e="fast" aria-pressed="true">From the fast scan</button><button type="button" data-e="slow" aria-pressed="false">From the slow scan</button></div>
    <div class="wipe" data-wipe>
     <div class="stage">
-     <img class="base" src="%%E16_BASE%%" alt="Slow BSE scan, Q980_9h_AC Overview Nital, same crop as part 2">
+     <img class="base" src="%%E16_BASE%%" alt="Slow BSE scan, Q980_9h_AC Overview Nital, same crop as part 3">
      <div class="over"><img id="e-called" src="%%E16_CALLED%%" alt=""><img id="e-missed" src="%%E16_MISSED%%" alt=""><img src="%%E16_LABEL%%" alt=""></div>
      <div class="divider" aria-hidden="true"></div>
      <span class="chip l">slow scan</span><span class="chip r" id="e-chip">read from the fast scan</span>
     </div>
     <label class="range"><span>Wipe</span><input type="range" min="0" max="100" value="45" aria-label="Wipe between the plain slow scan and the painted-shell models' reading"></label>
    </div>
-   <p class="cap">Same crop and colours as part 2: outline = label, <span class="sw sw-called" style="width:12px;height:9px;vertical-align:0"></span> called carbide, <span class="sw sw-missed" style="width:12px;height:9px;vertical-align:0"></span> missed light shell. Always drawn on the slow scan.</p>
+   <p class="cap">Same crop and colours as part 3: outline = label, <span class="sw sw-called" style="width:12px;height:9px;vertical-align:0"></span> called carbide, <span class="sw sw-missed" style="width:12px;height:9px;vertical-align:0"></span> missed light shell. Always drawn on the slow scan.</p>
   </div>
   <div class="res-col">
    <table class="res">
@@ -928,13 +1198,13 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
    </table>
    <p>From the slow scan, the painted-shell models find most of the shell: %%N:trap_n_p_eslow%% points. From the fast Nital scan they still miss it (%%N:trap_n_p_efast%%), and the three trainings still agree (spread %%N:trap_n_p_range%% points), so the rule's decision is still “%%N:trap_n_p_decision%%”. <b>Here the slow scan is truly needed, and the rule cannot tell.</b></p>
    <p>On the Vilella Overview the shell shows even in the fast scan: from the fast scan, starter-only %%N:trap_v_s_efast%%, painted-shell %%N:trap_v_p_efast%% points.</p>
-   <p class="note">Post hoc, on the fields it was meant to fix: not a clean test. The starter-only models stay the headline (parts 1 and 2).</p>
+   <p class="note">Post hoc, on the fields it was meant to fix: not a clean test. The starter-only models stay the headline (parts 1 to 3).</p>
   </div>
  </div>
 </section>
 
 <section id="limits" aria-labelledby="h-limits">
- <h2 id="h-limits"><span class="no">4</span>Where it fails</h2>
+ <h2 id="h-limits"><span class="no">5</span>Where it fails</h2>
  <div class="limits">
   <div class="card">
    <h3>Same rule (τ = %%N:tau%% points), four sets of models</h3>
@@ -947,11 +1217,11 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
   </div>
   <div>
    <ul class="lim">
-    <li><b>Three specimens, 12 fields.</b> Nothing here is shown beyond this dataset.</li>
-    <li><b>Post hoc.</b> The rule (E12) came after the preregistered rule failed, and τ = %%N:tau%% was written down after the per-field errors had been seen. On these 12 fields it is a description, not a test. Everything after it (E15 to E17) is post hoc too.</li>
+    <li><b>Three specimens, 12 fields.</b> Apart from the five new-metal images of part 2, everything here comes from these three specimens.</li>
+    <li><b>Post hoc.</b> The rule came after the preregistered rule failed, and τ = %%N:tau%% was written down after the per-field errors had been seen. On these 12 fields it is a description, not a test; the new metal of part 2 is a clean test, but a small one. The retrained models (part 4 and the table here) are post hoc too.</li>
     <li><b>The zero is close.</b> The largest accepted error is %%N:largest_acc%% points: the zero wrong accepts hold by %%N:margin%% points.</li>
     <li><b>The same blind spot elsewhere.</b> Models trained on Q980_0h_WC alone (inner folds) accept both 9-hour Overviews at %%N:inner_err_0%% and %%N:inner_err_1%% points: %%N:inner_wrong%% wrong accepts.</li>
-    <li><b>Blind test.</b> %%BLIND%%</li>
+    <li><b>New metal.</b> %%BLIND%%</li>
    </ul>
   </div>
  </div>
@@ -965,7 +1235,8 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
 </section>
 </main>
 <footer>
- Data: HCCI SEM dataset v1 by %%AUTHORS%%, Zenodo, DOI <a href="https://doi.org/%%DOI%%">%%DOI%%</a>, licensed %%LICENSE%%. Helios NanoLab, 10 kV. Images are 1024 × 1024 crops, downsampled or cropped and overlaid for this page.
+ Data: HCCI SEM dataset v1 by %%AUTHORS%%, Zenodo, DOI <a href="https://doi.org/%%DOI%%">%%DOI%%</a>, licensed %%LICENSE%%. Helios NanoLab, 10 kV. Images are 1024 × 1024 crops, downsampled or cropped and overlaid for this page.<br>
+ New-metal images (part 2): M. A. Guitar and U. P. Nayak, Zenodo, DOI <a href="https://doi.org/10.5281/zenodo.17952701">10.5281/zenodo.17952701</a> and <a href="https://doi.org/10.5281/zenodo.17722651">10.5281/zenodo.17722651</a>, licensed CC BY 4.0; 2048 × 2048 pixel fields, downsampled and overlaid for this page.
 </footer>
 
 <script type="application/json" id="demo-data">%%DATA%%</script>
@@ -1132,7 +1403,7 @@ function revealHTML(f, ch) {
   h += `<tr><th>Rule</th><td class="dec">${decisionText(f)}</td><td>${pct(rule.final)}</td><td>${sgn(er)}</td><td>${bx(rule)}</td></tr>`;
   h += `<tr><th>Label</th><td class="dec">reference</td><td>${pct(f.ref)}</td><td></td><td></td></tr></tbody></table>`;
   h += `<p class="why">${ruleWhy(f)}</p>`;
-  if (f.trap) h += `<p class="trapnote">All three trainings agree and all read low. This is the trap: <a href="#trap">see part 2</a>.</p>`;
+  if (f.trap) h += `<p class="trapnote">All three trainings agree and all read low. This is the trap: <a href="#trap">see part 3</a>.</p>`;
   const left = F.filter(x => !st.choice[x.roi]).length;
   h += `<div class="btn-row"><button class="b" type="button" id="b-next">${left ? "Next field" : "All 12 done: see the tally"}<kbd>N</kbd></button></div>`;
   return h;
@@ -1195,7 +1466,7 @@ function initWipe(root) {
 }
 $$("[data-wipe]").forEach(initWipe);
 
-// part 2: tabs and layers
+// part 3: tabs and layers
 const tabs = $$('[role="tab"]');
 function showTab(t) {
   tabs.forEach(x => { const on = x === t; x.setAttribute("aria-selected", on ? "true" : "false"); x.tabIndex = on ? 0 : -1;
@@ -1214,7 +1485,7 @@ $$(".tpanel").forEach(p => $$("input[data-toggle]", p).forEach(cb => cb.addEvent
   $$(`img[data-layer="${cb.dataset.toggle}"]`, p).forEach(im => { im.hidden = !cb.checked; });
 })));
 
-// part 3: painted examples, and what the painted-shell models read
+// part 4: painted examples, and what the painted-shell models read
 $$("#p-seg button").forEach(b => b.addEventListener("click", () => {
   const i = +b.dataset.p;
   $$("#p-seg button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
@@ -1245,14 +1516,16 @@ def build() -> int:
         raise SystemExit("run --predict-e16 first (cache/demo_e16 missing or not checked)")
     N = Numbers()
     data = collect(N)
+    data["nm"] = collect_e19(N)
     pics = pictures(data, N)
+    pics["nm"] = pictures_e19(data["nm"])
     page = render(data, pics, N)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(page, encoding="utf-8")
     size = OUT.stat().st_size
     print(f"wrote {OUT.relative_to(ROOT)} ({size / 1024 / 1024:.2f} MB), {len(N.items)} sourced numbers")
     if size > MAX_BYTES:
-        raise SystemExit("page is over 15 MB")
+        raise SystemExit("page is over 8 MB")
     return 0
 
 
