@@ -51,3 +51,8 @@ Appended on 16 Dec (about 17:30 EST); nothing above was changed. Times are EST. 
 Not looks at held-out results: item 20 (zoom and enhance pilot, inner rows), item 25 (E18 pilot, inner rows), item 27 (E19 images, new metal) and item 31 (E22 choices).
 
 What these looks affect. The shell was found by looking at held-out errors (item 21), so E16 is post hoc for the two Q980_9h_AC Overviews, and E17 and E18 are post hoc for all 12 fields; their notes say so. E18's design was fixed after the whole-field slow errors were known, so whether a field's slow scan disagrees with its fast scan could be read off them. The label self-check (item 18), the ImageRep rough run (item 26) and E21 (item 32) used held-out labels; E20 used held-out labels in its validation. None of the looks changed the starter-only E12 headline. E19 is the only test that none of these looks can have shaped, apart from the viewing of its eight images in item 27.
+
+## Added 17 Dec 2026
+
+33. 01:39: E23 choices fixed and pushed (`logs/e23_choices_before_run.md`, commit 83a006a) before the first of nine new starter-only models (seeds 3 to 5) was trained. The fields, labels and limit are those already seen; only the models are new.
+34. 01:47: E19 labels (five of eight images, one labeller) saved with checksums and pushed (commit d0071fd). 01:48 to 01:53: **E19** run once on those five images (`results/e19_new_metal/`). New metal, so not a look at held-out results; nothing was tuned on it before or after.

@@ -19,7 +19,7 @@ python -m pip install -r requirements-entry.txt    # the other extra packages, p
 python scripts/download_data.py                                               # 12 fields x 4 views, standard 1024 crops
 python scripts/download_data.py --prepare-only --crop 0 --output data/processed_full   # full frames, for training
 python scripts/run_baseline.py --data data/processed --output results/public --abstain
-python scripts/run_baseline.py --data data/processed --output results/public_otsu --method otsu
+python scripts/run_baseline.py --data data/processed --output results/public_otsu --method otsu --abstain
 python scripts/data_checks.py           # results/data_checks/: fractions, noise floor, registration
 python scripts/label_alignment.py       # view-to-label offsets
 python scripts/boundary_profile.py      # results/boundary/: grey level across the label edge
