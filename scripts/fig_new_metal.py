@@ -342,12 +342,12 @@ def figure() -> int:
     W, H, DPI = 7.6, 6.5, 200
     plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": TEXT})
     fig = plt.figure(figsize=(W, H), dpi=DPI)
-    fig.suptitle("New metal, read blind: the spread of the three models refused the one bad reading",
+    fig.suptitle("New specimens, read blind: the one bad reading was refused",
                  fontsize=10.5, color=TEXT, x=0.012, ha="left", y=0.99, fontweight="bold")
     fig.text(0.012, 0.958, wrap(
-        "5 slow BSE images of two other cast irons from the same laboratory (16 % and 26 % Cr; new heat treatments and an "
-        "etch the models never saw). The carbide was drawn by hand by a team member who saw no model output. The models, "
-        "the 2.5-point rule and the pass marks were frozen and pushed before any model read an image.", 128),
+        "5 slow BSE images from the same laboratory: three of a 26 % Cr iron like ours after other heat treatments, two of a "
+        "16 % Cr iron, with an etch the models never saw. A team member drew the carbide by hand before any model had read "
+        "these images. The models, the 2.5-point rule and the pass marks were frozen.", 128),
         fontsize=7.6, color=TEXT2, va="top", ha="left", linespacing=1.3)
     handles = [plt.Line2D([], [], ls="", marker="o", ms=6.5, mfc=BLUE, mec="white", mew=0.8),
                plt.Line2D([], [], ls="", marker="X", ms=7.5, mfc=GREY, mec="white", mew=0.8),
@@ -361,11 +361,11 @@ def figure() -> int:
     lx, lw = 0.083, 0.385
     ax = fig.add_axes([lx, 0.425, lw, 0.345])
     scatter(ax, r, bad)
-    ax.set_title("(a) 15 readings: 5 images × 3 readers", fontsize=9.5, color=TEXT, loc="left", pad=25)
+    ax.set_title("(a) 15 readings: 5 images × 3 model sets", fontsize=9.5, color=TEXT, loc="left", pad=25)
     ax.text(0.0, 1.015, f"{n_acc} of 15 accepted, all within {largest:.1f} points of the label.\n"
             f"4 refused: the bad one, and {len(refused_ok)} within {refused_ok['error_pp'].max():.1f} points.",
             transform=ax.transAxes, fontsize=7.6, color=TEXT2, va="bottom", ha="left")
-    fig.text(lx, 0.352, "A reader is three trainings of one U-Net on two of the three\noriginal specimens; its "
+    fig.text(lx, 0.352, "A model set is one U-Net trained three times on two of the three\noriginal specimens; its "
              "reading is the mean of the three.", fontsize=7.2, color=TEXT2, va="top", ha="left")
 
     # (b) the refused reading, 2 x 2
@@ -376,9 +376,9 @@ def figure() -> int:
     big = int(round(w * W * DPI))
     fig.text(x0, 0.845, "(b) The refused reading", fontsize=9.5, color=TEXT, va="top", ha="left")
     fig.text(x0, 0.818, wrap(
-        f"{condition_text(int(bad['row']))}. The three trainings of this reader call the grey matrix carbide, each to a "
+        f"{condition_text(int(bad['row']))}. The three trainings of this set call the grey matrix carbide, each to a "
         f"different extent: mean {bad['estimate_pct']:.1f} %, label {bad['reference_pct']:.1f} %, spread "
-        f"{bad['range_pp']:.1f} points. The other two readers read {bad_others(r, bad)}.", 64),
+        f"{bad['range_pp']:.1f} points. The other two sets read {bad_others(r, bad)}.", 64),
         fontsize=7.6, color=TEXT2, va="top", ha="left", linespacing=1.3)
     panels = [(composite(ims[pb]["image"], ref_of[pb], None, big), f"hand label: {bad['reference_pct']:.1f} %")]
     for seed in (0, 1, 2):
@@ -400,7 +400,7 @@ def figure() -> int:
     sh = sw * W / H
     sy = 0.06
     small = int(round(sw * W * DPI))
-    fig.text(lx, 0.29, "(c) Accepted by the same reader: its largest error", fontsize=9.5, color=TEXT, va="top", ha="left")
+    fig.text(lx, 0.29, "(c) Accepted by the same set: its largest error", fontsize=9.5, color=TEXT, va="top", ha="left")
     fig.text(lx, 0.263, wrap(
         f"{condition_text(int(good['row']))}. Trainings 1 to 3 below; mean {good['estimate_pct']:.1f} %, label "
         f"{good['reference_pct']:.1f} %, spread {good['range_pp']:.1f}. The small black dots were not labelled, and "

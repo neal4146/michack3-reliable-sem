@@ -56,7 +56,7 @@ Same laboratory, microscope type and alloy family: new conditions, not an indepe
 
 ## Added 2026-12-17 01:47 EST: labels received, before any model output
 
-- **Labeller:** Chenxuan Zhang (team member), alone, on the labelling page, 16 Dec 16:21 to 22:59 EST. They sent several exports while working. The reference is the last one (22:59 EST), because it is the only one that holds all five images they finished; in an earlier one image 2 was still being worked on. Checksums: `logs/e19_labels_sha256.txt`.
+- **Labeller:** Chenxuan Zhang (team member), alone, on the labelling page, between 16 Dec 16:21 (page sent) and 22:59 EST (last export). The rules above were pushed to the public repository at 16:22:58 EST. They sent several exports while working. The reference is the last one (22:59 EST), because it is the only one that holds all five images they finished; in an earlier one image 2 was still being worked on. Checksums: `logs/e19_labels_sha256.txt`.
 - **Five of the eight images are labelled:** rows 5, 1, 8, 3 and 7 of the table above (the page showed them as images 1 to 5 in a shuffled order, and they were labelled in that order). Rows 2, 4 and 6 have no labels and are not read. They are missing because time ran out, not because of any result: no model has been run on any of the eight.
 - The readings fixed above ("Transfers", "Fails safely", "Fails") are applied unchanged to the five images.
 - The labels were looked at once over the images (01:47 EST, no model output) and are used as they came. Small flaws seen and left in: in row 3 a dark carbide at the lower left edge and in row 7 one small carbide at the bottom are not marked; in row 1 a few dozen small blocks inside the matrix, which are probably secondary carbide, are marked as carbide. Each is well under 1 point of area.
@@ -66,7 +66,7 @@ Same laboratory, microscope type and alloy family: new conditions, not an indepe
 
 ## After the run (2026-12-17, run 01:48 to 01:53 EST, once)
 
-Labels, checksums and the choices above were pushed at 01:47:33 EST (commit d0071fd), before the first model read an image (`results/e19_new_metal/predict_provenance.json`).
+Labels, checksums and the choices above were committed at 01:47:33 EST (d0071fd) and pushed at once, before the first model read an image at 01:47:46 (`results/e19_new_metal/predict_provenance.json`).
 
 - **Verdict by the fixed reading: "Transfers".** Starter-only models: mean error 2.25 points (limit 5), mean IoU 0.621 (limit 0.6, so only just), no wrong accept in any of the three readers. 11 of 15 readings were accepted, the largest error among them 1.59 points. The only reading more than 5 points off (row 8, reader without AsCast: 29.1 % against a label of 7.7 %) was refused: its three trainings spread over 8.1 points.
 - **Expected difficulty, checked:** we expected false carbide on secondary carbides and grey matrix. It happened once, on the grey matrix patch of row 8, in one reader.

@@ -46,6 +46,7 @@ MAX_BYTES = 8 * 1024 * 1024
 
 F_E12 = "results/e12_seed_agreement_rule"
 F_ROWS = f"{F_E12}/main_fields_rows.csv"
+F_OTHER_ROWS = f"{F_E12}/other_sem_fast_bse_rows.csv"
 F_SWEEP = f"{F_E12}/sweep.csv"
 F_SUMMARY = f"{F_E12}/summary.md"
 F_INNER = f"{F_E12}/inner_rows.csv"
@@ -233,6 +234,11 @@ def collect(N: Numbers) -> dict:
     if abs(np.mean(errs) - h["mae_all_pp"]) > 1e-9 or abs(beam - h["raw_beam"]) > 1e-9:
         raise SystemExit("the per-field rows do not give the sweep's headline")
     largest = max(e for e, f in zip(errs, fields) if f["rule_accepted"])
+    oth = pd.read_csv(ROOT / F_OTHER_ROWS)
+    oth = oth[np.isclose(oth["tau_pp"], TAU) & oth["accepted"].astype(str).isin(["1", "True"])]
+    other_largest = float(oth["error_pp"].max())
+    N.add("other_largest", other_largest, plain(other_largest), "Rule, other microscopes: largest accepted error (points)",
+          F_OTHER_ROWS)
     N.add("largest_acc", largest, plain(largest), "Rule, 12 fields: largest accepted error (points)", F_ROWS)
     N.add("margin", tol - largest, plain(tol - largest), "Margin of the zero: 5 minus the largest accepted error", F_ROWS)
 
@@ -731,8 +737,8 @@ def render(data: dict, pics: dict, N: Numbers) -> str:
  </div>
  <div class="nm">
   <div class="card nm-tab">
-   <h3>Five images, three readers</h3>
-   <p class="small muted">Each column is one of the three model sets of part 1 (one U-Net trained three times, leaving out one original specimen). On new metal every set reads every image: 15 readings, each the mean of three trainings, accepted if the three agree within %%N:tau%% points.</p>
+   <h3>Five images, three model sets</h3>
+   <p class="small muted">Each column is one of the three model sets of part 1 (one U-Net trained three times, leaving out one original specimen). On the new specimens every set reads every image: 15 readings, each the mean of three trainings, accepted if the three agree within %%N:tau%% points.</p>
    <div class="nmt-wrap"><table class="nmt">
     <thead><tr><th scope="col">Image and hand label</th>{heads}</tr></thead>
     <tbody>{"".join(nm_rows)}</tbody>
@@ -743,7 +749,7 @@ def render(data: dict, pics: dict, N: Numbers) -> str:
    <h3>The refused reading</h3>
    <div class="nm-grid">{nm_pics}</div>
    <figcaption>
-    <p><b>{e(nm["bad_condition"])}</b>, read by the models trained without {bad_without}. <span class="sw sw-called" style="width:12px;height:9px;vertical-align:0"></span> what each training called carbide; outline: the hand label. Each training calls part of the grey matrix carbide, by different amounts, so the three disagree by {N("nm_bad_range")} points and the rule refuses: {N("nm_bad_read")} against a label of {N("nm_bad_label")}, {N("nm_bad_err")} points off. The other two readers read this image as {N("nm_bad_o0")} and {N("nm_bad_o1")}, both accepted.</p>
+    <p><b>{e(nm["bad_condition"])}</b>, read by the models trained without {bad_without}. <span class="sw sw-called" style="width:12px;height:9px;vertical-align:0"></span> what each training called carbide; outline: the hand label. Each training calls part of the grey matrix carbide, by different amounts, so the three disagree by {N("nm_bad_range")} points and the rule refuses: {N("nm_bad_read")} against a label of {N("nm_bad_label")}, {N("nm_bad_err")} points off. The other two sets read this image as {N("nm_bad_o0")} and {N("nm_bad_o1")}, both accepted.</p>
     <p class="small muted">Each image is read as four 1024-pixel crops, so the straight edge across the middle is a crop border. Images: M. A. Guitar and U. P. Nayak, Zenodo <a href="https://doi.org/10.5281/zenodo.17952701">17952701</a> and <a href="https://doi.org/10.5281/zenodo.17722651">17722651</a>, CC BY 4.0; fields 39 µm wide, downsampled.</p>
    </figcaption>
   </figure>
@@ -804,7 +810,7 @@ def render(data: dict, pics: dict, N: Numbers) -> str:
     built = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
 
     blind = ("The blind test in part 2 is small: five images, one labeller, little carbide. It shows the rule refusing a "
-             "bad reading once on new metal, not that it always will.")
+             "bad reading once on new specimens, not that it always will.")
 
     body = TEMPLATE
     for key, val in {
@@ -1082,7 +1088,7 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
 <header class="top"><div class="in">
  <h1>Is this fast scan enough?<span>Carbide area fraction in high-chromium cast iron, from a fast SEM scan</span></h1>
  <nav aria-label="Parts">
-  <a href="#play"><b>1</b>Pick a field</a><a href="#newmetal"><b>2</b>New metal</a><a href="#trap"><b>3</b>The trap</a><a href="#shell"><b>4</b>Teaching the shell</a><a href="#limits"><b>5</b>Where it fails</a><a href="#sources">Sources</a>
+  <a href="#play"><b>1</b>Pick a field</a><a href="#newmetal"><b>2</b>New specimens</a><a href="#trap"><b>3</b>The trap</a><a href="#shell"><b>4</b>Teaching the shell</a><a href="#limits"><b>5</b>Where it fails</a><a href="#sources">Sources</a>
  </nav>
 </div></header>
 <main>
@@ -1130,7 +1136,7 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
      <button class="b primary" type="button" id="b-accept">Accept fast reading<kbd>A</kbd></button>
      <button class="b" type="button" id="b-slow">Scan slowly<kbd>S</kbd></button>
     </div>
-    <p class="rule-s" id="rule-s"><b>The rule, for comparison:</b> if the three readings agree within τ = %%N:tau%% points, accept. If not, take the slow scan, fuse it with the fast one, and accept if the three then agree within %%N:tau%%; otherwise abstain. Nothing is fitted.</p>
+    <p class="rule-s" id="rule-s"><b>The rule, for comparison:</b> if the three readings agree within τ = %%N:tau%% points, accept. If not, take the slow scan, fuse it with the fast one, and accept if the three then agree within %%N:tau%%; otherwise give no answer. The rule has no fitted parameters; the %%N:tau%%-point limit was our choice, after seeing the errors.</p>
     <div class="reveal" id="reveal" hidden aria-live="polite"></div>
    </div>
   </div>
@@ -1138,8 +1144,8 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
 </section>
 
 <section id="newmetal" aria-labelledby="h-newmetal">
- <h2 id="h-newmetal"><span class="no">2</span>New metal: the blind test</h2>
- <p class="lede">The same frozen models and rule read five slow scans of two other cast irons from the same laboratory (16 % and 26 % Cr, new heat treatments, an etch the models never saw). A team member who saw no model output drew the carbide by hand, and the models, the rule and the pass marks were frozen and pushed to the repository before any model read an image.</p>
+ <h2 id="h-newmetal"><span class="no">2</span>New specimens: the blind test</h2>
+ <p class="lede">The same frozen models and rule read five slow scans of new specimens from the same laboratory: three of a 26 % Cr iron like ours after other heat treatments, two of a 16 % Cr iron, all with an etch the models never saw. A team member drew the carbide by hand before any model had read these images. The pass marks were written before any label was drawn.</p>
  %%NEWMETAL%%
 </section>
 
@@ -1196,7 +1202,7 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
      <tr class="hl"><th>Light shell missed, painted-shell</th><td>%%N:trap_n_p_mlight%%</td><td>%%N:trap_n_p_mlight_slow%%</td></tr>
     </tbody>
    </table>
-   <p>From the slow scan, the painted-shell models find most of the shell: %%N:trap_n_p_eslow%% points. From the fast Nital scan they still miss it (%%N:trap_n_p_efast%%), and the three trainings still agree (spread %%N:trap_n_p_range%% points), so the rule's decision is still “%%N:trap_n_p_decision%%”. <b>Here the slow scan is truly needed, and the rule cannot tell.</b></p>
+   <p>From the slow scan, the painted-shell models find most of the shell: %%N:trap_n_p_eslow%% points. From the fast Nital scan they still miss it (%%N:trap_n_p_efast%%), and the three trainings still agree (spread %%N:trap_n_p_range%% points), so the rule's decision is still “%%N:trap_n_p_decision%%”. <b>Here only the slow scan shows the shell, and the rule cannot tell.</b></p>
    <p>On the Vilella Overview the shell shows even in the fast scan: from the fast scan, starter-only %%N:trap_v_s_efast%%, painted-shell %%N:trap_v_p_efast%% points.</p>
    <p class="note">Post hoc, on the fields it was meant to fix: not a clean test. The starter-only models stay the headline (parts 1 to 3).</p>
   </div>
@@ -1209,7 +1215,7 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
   <div class="card">
    <h3>Same rule (τ = %%N:tau%% points), four sets of models</h3>
    <table class="ms">
-    <thead><tr><th>Models trained on</th><th>Fast-scan error, 12 fields (points)</th><th>Wrong accepts, 12 fields</th><th>Wrong accepts, %%N:other_n%% fast scans from 3 other microscopes</th></tr></thead>
+    <thead><tr><th>Models trained on</th><th>Fast-scan error of one model, 12 fields (points)</th><th>Wrong accepts, 12 fields</th><th>Wrong accepts, %%N:other_n%% fast scans from 3 other microscopes</th></tr></thead>
     <tbody>%%MS_ROWS%%</tbody>
    </table>
    <details><summary>Which images were wrongly accepted</summary><ul>%%NAMED%%</ul></details>
@@ -1217,11 +1223,11 @@ footer{max-width:1640px; margin:0 auto; padding:16px 28px 40px; font-size:.82rem
   </div>
   <div>
    <ul class="lim">
-    <li><b>Three specimens, 12 fields.</b> Apart from the five new-metal images of part 2, everything here comes from these three specimens.</li>
-    <li><b>Post hoc.</b> The rule came after the preregistered rule failed, and τ = %%N:tau%% was written down after the per-field errors had been seen. On these 12 fields it is a description, not a test; the new metal of part 2 is a clean test, but a small one. The retrained models (part 4 and the table here) are post hoc too.</li>
-    <li><b>The zero is close.</b> The largest accepted error is %%N:largest_acc%% points: the zero wrong accepts hold by %%N:margin%% points.</li>
+    <li><b>Three specimens, 12 fields.</b> Apart from the five new images of part 2, everything here comes from these three specimens.</li>
+    <li><b>Post hoc.</b> The rule came after the preregistered rule failed, and τ = %%N:tau%% was written down after the per-field errors had been seen. On these 12 fields it is a description, not a test; the blind test of part 2 is a clean test, but a small one. The retrained models (part 4 and the table here) are post hoc too.</li>
+    <li><b>The zero is close.</b> The largest accepted error is %%N:largest_acc%% points on the 12 fields (%%N:margin%% inside the limit) and %%N:other_largest%% on the other microscopes.</li>
     <li><b>The same blind spot elsewhere.</b> Models trained on Q980_0h_WC alone (inner folds) accept both 9-hour Overviews at %%N:inner_err_0%% and %%N:inner_err_1%% points: %%N:inner_wrong%% wrong accepts.</li>
-    <li><b>New metal.</b> %%BLIND%%</li>
+    <li><b>New specimens.</b> %%BLIND%%</li>
    </ul>
   </div>
  </div>

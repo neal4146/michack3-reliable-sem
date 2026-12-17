@@ -142,6 +142,9 @@ def test_static_numbers(page, data, rows):
     acc = rows[rows["accepted"]]
     largest = float(acc["error_pp"].max())
     want.update(largest_acc=txt(largest), margin=txt(5 - largest))
+    oth = pd.read_csv(ROOT / "results/e12_seed_agreement_rule/other_sem_fast_bse_rows.csv")
+    oth = oth[(oth["tau_pp"] == TAU) & (oth["decision"].str.startswith("accept"))]
+    want["other_largest"] = txt((100 * (oth["final_estimate"] - oth["reference_fraction"])).abs().max())
     nital, vil = rows.loc["AsCast_Overview_Nital"], rows.loc["AsCast_Overview_Vilella"]
     want.update(slow_cost_nital=f"{nital['cost_slow'] / nital['cost_fast']:.0f}",
                 slow_cost_vilella=f"{vil['cost_slow'] / vil['cost_fast']:.0f}")

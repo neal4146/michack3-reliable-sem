@@ -40,7 +40,7 @@ The largest accepted error is 4.69 pp at every τ: the zero holds by 0.31 pp, an
 |---|---|---|---|---|---|
 | **E12, τ = 2.5 pp** | 0/12 | 12/12 | 1.97 | 7.25 | 3 |
 | Same slow scans per specimen, random fields (24 assignments) | 1.25 of 12 on average (0 to 2) | 12/12 | 2.44 (1.81 to 2.85) | 7.25 | 3 |
-| Always fast BSE, mean of three trainings (seeds 0 / 1 / 2) | 2/12 (0, 2, 3) | 12/12 | 3.00 (2.43 / 3.24 / 3.60) | 1.00 | 0 |
+| Always fast BSE, mean of three trainings (seeds 0 / 1 / 2) | 2/12 (0, 2, 3) | 12/12 | 3.00 for the mean of the three readings (single trainings 2.43 / 3.24 / 3.60, average 3.09) | 1.00 | 0 |
 | Always slow BSE, fused, mean of three trainings (seeds 0 / 1 / 2) | 0/12 (0, 0, 0) | 12/12 | 1.44 (1.47 / 1.58 / 1.53) | 26.00 | 12 |
 | Starter: training mean, no image read | 12/12 | 12/12 | 14.26 | 1.00 (charged one fast scan by the starter) | 0 |
 
@@ -249,7 +249,7 @@ Files: `results/e10/`, `e2/`, `e7/`, `e3/`, `e6/`, `e1/`. IoU of the fast BSE ma
 > | 26 % Cr, 980 °C 0 h (3) | 2.79 | 4.38 / 3.22 / 3.26 | 1.70 / 0.19 / 0.03 | accept / accept / accept |
 > | 16 % Cr, 980 °C 0 h (7) | 4.01 | 4.75 / 2.46 / 4.67 | 5.85 / 1.58 / 0.48 | refuse / accept / accept |
 >
-> 11 of 15 readings were accepted, the largest error among them 1.59 pp. The one reading more than 5 pp off (21.4 pp, a grey matrix patch called carbide) was refused; three refusals were of readings within 5 pp. Accepting only when all nine models agree: 2 of 5 accepted, none wrong. Otsu and the fitted threshold are 21.4 and 21.3 pp off, the training mean 26.8 pp. E15, E16 and E17 also make no wrong accept here (mean errors 5.37, 2.45 and 1.58 pp). The 15 readings are three model sets on the same five images, not 15 independent cases.
+> 11 of 15 readings were accepted, the largest error among them 1.59 pp. The one reading more than 5 pp off (21.4 pp, a grey matrix patch called carbide) was refused; the other three refusals were of readings within 5 pp. Accepting only when all nine models agree: 2 of 5 accepted, none wrong. Otsu and the fitted threshold are 21.4 and 21.3 pp off, the training mean 26.8 pp. E15, E16 and E17 also make no wrong accept here (mean errors 5.37, 2.45 and 1.58 pp). The 15 readings are three model sets on the same five images, not 15 independent cases. The marks apply to the mean of the three readers, as fixed in advance: alone, the reader without AsCast has 5.35 pp and IoU 0.32, the other two 0.73 pp and 0.73, 0.66 pp and 0.81. Without the shell class in the labels the mean IoU is 0.558.
 >
 > **How easy it was.** The labels are 1.4 to 17.5 %, so an answer of "0 %" would be within 5 pp on three of the five images (6.7 pp off on average). The mean relative error is 37 %. Details: `results/e19_new_metal/summary.md`.
 >
@@ -308,7 +308,7 @@ Files: `results/e10/`, `e2/`, `e7/`, `e3/`, `e6/`, `e1/`. IoU of the fast BSE ma
 - **A real SEM without a programming interface**: `python -m ours.loop --folder D:/scans --fields pos01 pos02 --fold outer_AsCast --dwell bse_low=3e-7 bse_high=1e-5` tells the operator which scan to take and where to save it, waits for the file and checks it; a timeout, a file named STOP or Ctrl+C ends the session, and the log is written field by field.
 - **Beam limit** (optional): `--beam-limit S` does not take a scan that would bring the session past S seconds; that field gets no answer. With 25 s on the 12 fields: 9 answers, 3 without, 24.96 s.
 
-Not yet tried on a real microscope. Beam here is dwell × pixels in seconds (the starter's cost divided by 10^6), not a measured dose. Stills: `results/loop/loop_still_1_accept.png`, `loop_still_2_slow_scan.png`; video: [VIDEO: link to come].
+Not yet tried on a real microscope. Beam here is dwell × pixels in seconds (the starter's cost divided by 10^6), not a measured dose. Stills: `results/loop/loop_still_1_accept.png`, `loop_still_2_slow_scan.png`; screen recording: `results/loop/loop_replay.mp4`.
 
 ## 3. How we got to E12
 
@@ -389,7 +389,7 @@ E13 tried to separate dwell from etchant by adding simulated noise to the slow s
 
 **Preregistration.** `PREREGISTRATION.md` was written on Mon 14 Dec at 16:46 EST, before any model was trained; its SHA-256 was recorded at 16:49:48 EST (`logs/prereg_sha256.txt`), it was committed as `dbf4c5f` at 16:55, and E1 ran at 17:28. Only its Deviations section has changed since. Before the settings were fixed, images and masks of all three specimens were inspected for the data checks; nothing was fitted to them.
 
-**Public times.** First push 15 Dec 00:57:44 EST, after E1–E4. The pre-run notes of D2, E8, E9 and E11 were pushed at 11:36 EST, after those runs. The E12 note was committed at 11:59 EST, before the run, and pushed with the results at 14:54 EST. The E13 and E14 notes were first pushed at 15:26:44 EST, after both runs (E14 at 15:11, E13 at 15:18–15:20). The E16 to E20 notes and results were first committed together on 16 Dec at 16:22 EST (commits `605ced2`, `bcf999d`), after those runs; their times rest on local file times, listed in the timeline. The E21 and E22 notes were not yet committed when this was written. Before a push, times rest on local records.
+**Public times.** First push 15 Dec 00:57:44 EST, after E1–E4. The pre-run notes of D2, E8, E9 and E11 were pushed at 11:36 EST, after those runs. The E12 note was committed at 11:59 EST, before the run, and pushed with the results at 14:54 EST. The E13 and E14 notes were first pushed at 15:26:44 EST, after both runs (E14 at 15:11, E13 at 15:18–15:20). The E16 to E18 and E20 notes and results were first pushed together on 16 Dec at 16:22:58 EST (commit `bcf999d`), after those runs; their times rest on local file times, listed in the timeline. The E19 rules (written 16 Dec 03:18 and 04:05, local file times) were pushed in the same push (commit `605ced2`), about a minute after the labelling page was sent to the labeller; the labels, their checksums and the last choices were pushed on 17 Dec at 01:47 (commit `d0071fd`), before the first model read an image. The E21 and E22 notes were pushed on 17 Dec at 01:39 EST (commits `5145564`, `31629a5`), after the E21 run and before any dot was marked. The E23 note was pushed at 01:39 EST (commit `83a006a`), before its first training. Before a push, times rest on local records.
 
 **Deviations.** D1 and D2 are in `PREREGISTRATION.md`; P2 and P3 (E8) are proposals in `logs/proposed_deviations.md`; E9, E11 to E18, E20 and E21 are post hoc, each with a note written before its run. E19 and E22 are new tests, with choices fixed before any label or dot existed.
 
