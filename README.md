@@ -3,11 +3,13 @@
 **A slow SEM scan uses 20 to 33 times the beam of a fast one. We measure the carbide fraction of cast iron from the fast scan, and a simple rule decides when that is enough. Three trained models read the same image. If they agree, accept. If not, scan slowly. If they still disagree, give no answer.**
 
 1. **It saves beam.** On 12 fields from specimens the models never saw, it used 28 % of the beam of always scanning slowly, at 2.0 points mean error (always slow: 1.4). No answer was more than 5 points off.
-2. **That zero was partly luck, and we checked.** We trained nine fresh models and kept the rule and its limit. They gave 3 wrong answers out of 35. Over all 20 ways to pick three of the six models, the rule still stopped 9 of 10 bad fast scans. On three other microscopes it left 1.4 wrong answers on average, against 5.9 for always scanning slowly, at half the beam.
+2. **With fresh models the zero did not hold.** We trained nine new models and kept the rule and its limit. They gave 3 wrong answers: 1 of 9 answered on the 12 fields, 2 of 26 on three other microscopes. But over all 20 ways to pick three of the six models, the rule still refused 9 of 10 bad fast scans as they were. On the other microscopes it left 1.4 wrong answers on average, against 5.9 for always scanning slowly, at half the beam.
 3. **It passed a small blind test on new specimens.** A team member labelled five public slow scans before any model read them. Each of our three model sets read each image. Of these 15 readings 11 were accepted, all within 1.6 points. The one bad reading, 21 points off, was refused. These fields hold little carbide, and no fast scans exist for them.
 4. **We found one blind spot, and a likely cause.** Three models can agree and all be wrong. On one specimen they all missed a light shell around the carbides, something they had never been shown.
 
 ![Spread of the three models against the error of the fast reading, for 12 held-out fields and 35 fast scans from other microscopes, with beam cost](results/figures/headline_v2.png)
+
+*The first models. With fresh models, two scans land in the red corner and one more ends wrong after the slow scan (section 4).*
 
 | | (a) 12 fields, held-out specimens | (b) Same fields, 3 other microscopes | (c) Blind test: 5 new images × 3 model sets |
 |---|---|---|---|
@@ -71,7 +73,7 @@ What is left after removing the luck is the mean over all 20 ways to choose thre
 | Other microscopes | 8.6 of 35 | **1.4** of 25.9 answered | 5.9 of 35 |
 | Beam, × fast scans (12 fields; others) | 1; 1 | **8.0; 7.0** | 26; 14 |
 
-The rule stopped 32 of 35 and 158 of 171 bad fast scans (91 % and 92 %). But it is no guarantee: in 4 of the 20 cases it accepted one scan that all three models misread by 80 points. Full results: [summary](results/e23_fresh_models/summary.md).
+The rule did not accept 32 of 35 and 158 of 171 bad fast scans as they were (91 % and 92 %). It is no guarantee: some still ended wrong after the slow scan, and in 4 of the 20 cases it accepted one scan that all three models misread by 80 points. Full results: [summary](results/e23_fresh_models/summary.md).
 
 ![Spread of the three models against error on the 12 fields, for the first and the fresh models](results/e23_fresh_models/fig_e23_spread_vs_error.png)
 
@@ -137,14 +139,14 @@ Full write-up with every table: [`docs/DETAILS.md`](docs/DETAILS.md). Every comm
 | Output per region | The fraction; the spread of the three models as the reliability score; accept, `REQUEST bse_high` or no answer; a mask overlay and a card ([examples](results/cards/agreement/)) |
 | Fraction error in points, per specimen | 1.97 overall; as cast 2.40, 0 h 1.20, 9 h 2.31 ([tables](results/report_tables/tables.md)) |
 | Segmentation IoU | Mean of three models: fast BSE 0.83, slow BSE 0.89 ([tables](results/e16_shells/tables.md)); blind test 0.62. None for the rule's answer, which averages three fractions |
-| Accepted coverage | 12 of 12 at the 2.5 limit, 9 to 12 over limits from 1 to 4; 27 of 35 on other microscopes ([summary](results/e12_seed_agreement_rule/summary.md)) |
-| Wrong stops, both denominators | First models: 0 of 12 fields and 0 of 12 accepted; other microscopes 0 of 35 and 0 of 27. Fresh models: 1 of 12 and 1 of 9; 2 of 35 and 2 of 26 ([tables](results/report_tables/tables.md)). Other limits: none wrong on the 12 fields from 1 to 4; on other microscopes 2 at 3.5 and 3 at 4.0 |
+| Accepted coverage | 12 of 12 at the 2.5 limit, 9 to 12 over limits from 1 to 4; 27 of 35 on other microscopes; fresh models 9 of 12 and 26 of 35 ([summary](results/e12_seed_agreement_rule/summary.md)) |
+| Wrong stops, both denominators | First models: 0 of 12 fields and 0 of 12 accepted; other microscopes 0 of 35 and 0 of 27. Fresh models: 1 of 12 and 1 of 9; 2 of 35 and 2 of 26 ([tables](results/report_tables/tables.md)). First models at other limits: none wrong on the 12 fields from 1 to 4; on other microscopes 2 at 3.5 and 3 at 4.0 |
 | Error-cost-coverage plot, four controls | [Figure in section 3](results/figures/error_cost_coverage.png) ([numbers](results/figures/error_cost_coverage_numbers.csv)) |
 | Random upgrades as a distribution | All 24 equal-beam choices: 1.81 to 2.85 points ([tables](results/report_tables/tables.md)) |
 | Acquisition sequence and cumulative cost | `agreement_log.csv`, one row per step ([example](results/cards/agreement/agreement_log.csv)) |
 | A helpful extra view | The slow scan on the three unstable Nital fields: +6.26, +1.97, −7.11 → +1.69, −1.20, +0.14 points |
 | Confident errors | The shell fields, section 5; an earlier rule's wrong accepts ([cards](results/cards/INDEX.md)) |
-| Hard cases recognised, not discarded | All 12 answered; the 3 fields where the models disagree get the slow scan. Three fields 4.0 to 4.7 points off, where they agree, are not recognised (section 5) |
+| Hard cases recognised, not discarded | All 12 answered (fresh models: 9 answered, 1 of them wrong); the 3 fields where the models disagree get the slow scan. Three fields 4.0 to 4.7 points off, where they agree, are not recognised (section 5) |
 | Tuning on training specimens only | Not met for the 2.5 limit; limits from training specimens only are [here](results/e14_training_thresholds/table.md) |
 
 ## Papers that changed what we did
