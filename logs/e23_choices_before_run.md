@@ -1,6 +1,6 @@
 # E23: the same rule and the same 2.5-point limit on freshly trained models. Choices fixed before any training
 
-Written Thu 17 Dec 2026, about 01:50 EST, and pushed before the first new model is trained.
+Written Thu 17 Dec 2026, 01:38 EST, and pushed (commit 83a006a, 01:39) before the first new model is trained.
 
 ## Why
 

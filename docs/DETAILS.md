@@ -359,7 +359,7 @@ python -m ours.loop --from-cache                       # the rule as a closed lo
 python -m pytest                                       # tests; those needing torch, OpenCV or data skip without them
 ```
 
-[TODO: a release of the trained weights or the cache, so that the CPU steps can run without training.]
+**No training needed:** `python scripts/fetch_weights.py` downloads the nine trained outer models (840 MiB; `--fold outer_AsCast` for three) and checks each SHA-256 against `weights_manifest.json`. Then run `ours.predict` (second line above) to fill the cache, or `ours.measure` without `--from-cache`. In the browser: [`notebooks/02_try_our_method.ipynb`](https://colab.research.google.com/github/neal4146/michack3-reliable-sem/blob/main/notebooks/02_try_our_method.ipynb) in Colab.
 
 **One field.** `python -m ours.measure --roi AsCast_Detail_Nital --from-cache` runs the E12 rule on one dataset field: fast readings 66.3, 68.0 and 70.6 % (range 4.32 pp, above 2.5: REQUEST bse_high), fused 62.6, 63.8 and 64.8 % (range 2.27 pp: ACCEPT 63.7 %; label 62.05 %), beam 34.3 fast-scan units. It writes a card, an overlay and one row per step in `agreement_log.csv` (readings, range, decision, beam so far). For image files: `python -m ours.measure bse_low.png [--high bse_high.png] --fold outer_AsCast`; without `--high`, a field that needs the slow scan ends with `REQUEST bse_high`. The preregistered fitted check is kept as `--rule fitted` (with `--seed`, `--arm`, `--level`); the default rule refuses those options.
 

@@ -1,12 +1,13 @@
-"""Download the trained models from the GitHub release and put them where src/ours expects them.
+"""Download the trained models from GitHub and put them where src/ours expects them.
 
     python scripts/fetch_weights.py                      # all nine models (840 MiB)
     python scripts/fetch_weights.py --fold outer_AsCast  # the three models of one held-out specimen (280 MiB)
     python scripts/fetch_weights.py --check              # only check what is on disk; download nothing
 
-weights_manifest.json (repository root) lists the release (repository and tag, named there once) and,
-for each model, its file name in the release, fold, seed, size, SHA-256 and target path
-(runs/<fold>/seed<k>/final.pt, the path ours.measure and ours.loop read with their default --runs).
+weights_manifest.json (repository root) lists, for each model, its download address (url), file name, fold,
+seed, size, SHA-256 and target path (runs/<fold>/seed<k>/final.pt, the path ours.measure and ours.loop
+read with their default --runs). An entry without a url is taken from the GitHub release named by
+"repository" and "tag".
 
 - A model already at its target with the right size and SHA-256 is skipped.
 - A download is written to <target>.part and moved to the target only after its size and SHA-256
@@ -15,7 +16,7 @@ for each model, its file name in the release, fold, seed, size, SHA-256 and targ
   out wrong is deleted and the model downloaded again from the start.
 - A file at the target with other contents (your own training, say) is never overwritten, unless
   --force is given.
-- If the release does not exist yet, the script says so and changes nothing.
+- If a file is not there, the script says so and changes nothing.
 
 Standard library only. Exit code 0 when every requested model is in place and correct, 1 otherwise.
 """
@@ -260,7 +261,7 @@ def run(argv=None, say=None) -> int:
                     help="put the models in RUNS/<fold>/seed<k>/final.pt instead of the repository's runs/")
     ap.add_argument("--manifest", type=Path, default=MANIFEST, help=argparse.SUPPRESS)
     ap.add_argument("--base-url", default=None,
-                    help="download from this address instead of the GitHub release (a mirror; tests)")
+                    help="download from this address instead (a mirror; tests)")
     a = ap.parse_args(argv)
 
     def _say(text="", end="\n"):
@@ -271,8 +272,10 @@ def run(argv=None, say=None) -> int:
         doc = load_manifest(a.manifest)
         entries = select(doc, a.fold)
         base = release_base(doc, a.base_url)
-        plan = [(e, f"{base}/{e['name']}", target_of(e, a.runs)) for e in entries]
-        say(f"models: release {doc['tag']} of github.com/{doc['repository']}" if not a.base_url else
+        # an entry's own url wins; --base-url (a mirror, tests) overrides both
+        plan = [(e, e["url"] if e.get("url") and not a.base_url else f"{base}/{e['name']}", target_of(e, a.runs))
+                for e in entries]
+        say(f"models: {doc['tag']} of github.com/{doc['repository']}" if not a.base_url else
             f"models: {base}")
         todo, wrong = [], []
         for e, url, target in plan:
@@ -304,7 +307,7 @@ def run(argv=None, say=None) -> int:
             except NotFound:
                 say("")
                 done = f" The {i - 1} model(s) fetched before it are in place." if i > 1 else " Nothing was changed."
-                raise FetchError(explain_404(doc, e["name"], url, bool(a.base_url)) + done) from None
+                raise FetchError(explain_404(doc, e["name"], url, bool(a.base_url or e.get("url"))) + done) from None
             except FetchError:
                 say("")
                 raise

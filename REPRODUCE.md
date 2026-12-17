@@ -45,7 +45,7 @@ python -m ours.train --data data/processed --fold <fold> --seed <seed> --out-roo
 python -m ours.predict --data data/processed --fold <fold> --seed <seed> --out-root runs --cache-root cache/probs
 ```
 
-[TODO: a release of the trained weights or the cache, so that the CPU steps can run without training.]
+**No training needed:** `python scripts/fetch_weights.py` downloads the nine trained outer models (840 MiB; `--fold outer_AsCast` for three) and checks each SHA-256 against `weights_manifest.json`. Then run `ours.predict` (second line above) to fill the cache, or `ours.measure` without `--from-cache`. In the browser: [`notebooks/02_try_our_method.ipynb`](https://colab.research.google.com/github/neal4146/michack3-reliable-sem/blob/main/notebooks/02_try_our_method.ipynb) in Colab.
 
 **Experiments** (CPU, from the cache):
 
@@ -115,7 +115,7 @@ python -m ours.measure path/to/bse_low.png --fold outer_AsCast                  
 python -m ours.measure path/to/bse_low.png --high path/to/bse_high.png --fold outer_AsCast
 ```
 
-If the rule needs the slow scan and `--high` is not given, the decision is `REQUEST bse_high`; nothing is guessed. Give `--dwell bse_low=SECONDS bse_high=SECONDS` to have the beam reported for image files. The preregistered fitted check, which failed, is kept as `--rule fitted` (with `--seed`, `--arm`, `--level`, `--risk-models`, `--calibration`, `--se`); the agreement rule refuses those options. All three forms were run on 16 Dec in the working copy: the dataset form from the cache (fast 66.3, 68.0, 70.6 %, range 4.32 pp, REQUEST bse_high; fused 62.6, 63.8, 64.8 %, range 2.27 pp, ACCEPT 63.7 %; beam 34.3 fast-scan units), and the image-file form on CPU on PNG copies of the same field's two crops (the same readings; range 4.31 pp on CPU; REQUEST bse_high without `--high`, ACCEPT 63.7 % with it). A fresh clone has no weights and no cache, so both forms need the training step first.
+If the rule needs the slow scan and `--high` is not given, the decision is `REQUEST bse_high`; nothing is guessed. Give `--dwell bse_low=SECONDS bse_high=SECONDS` to have the beam reported for image files. The preregistered fitted check, which failed, is kept as `--rule fitted` (with `--seed`, `--arm`, `--level`, `--risk-models`, `--calibration`, `--se`); the agreement rule refuses those options. All three forms were run on 16 Dec in the working copy: the dataset form from the cache (fast 66.3, 68.0, 70.6 %, range 4.32 pp, REQUEST bse_high; fused 62.6, 63.8, 64.8 %, range 2.27 pp, ACCEPT 63.7 %; beam 34.3 fast-scan units), and the image-file form on CPU on PNG copies of the same field's two crops (the same readings; range 4.31 pp on CPU; REQUEST bse_high without `--high`, ACCEPT 63.7 % with it). A fresh clone has no weights and no cache: run `python scripts/fetch_weights.py` first and leave out `--from-cache`.
 
 **Tests** (CPU): `python -m pytest`. Tests that need torch, OpenCV or the downloaded data are skipped when these are missing.
 
