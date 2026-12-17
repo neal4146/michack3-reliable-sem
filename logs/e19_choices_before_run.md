@@ -53,3 +53,13 @@ Same laboratory, microscope type and alloy family: new conditions, not an indepe
 - Images fetched; no substitution. Rows 6 and 7 had two candidate folders (10 C/min water-quenched taken; reason in results/e19_new_metal/manifest.csv). Row 8 has 15.625 nm/px, the others 12.5; all resized to 19.2.
 - The eight images were viewed (not labelled, no model run) to write the instructions. They are centred on the matrix and hold little eutectic carbide. Added to the instructions: large grey patches with fuzzy or ragged edges inside the bright metal are matrix (retained austenite and its transformation products, our reading), not carbide; pores are left empty.
 - Expected difficulty, written before any prediction: the models have never seen so many coarse secondary carbides, nor grey matrix patches of this size, nor this etch. False carbide is the likely failure. The question that matters most is whether the agreement rule refuses those images.
+
+## Added 2026-12-17 01:50 EST: labels received, before any model output
+
+- **Labeller:** Chenxuan Zhang (team member), alone, on the labelling page, 16 Dec 16:21 to 22:59 EST. They sent several exports while working. The reference is the last one (22:59 EST), because it is the only one that holds all five images they finished; in an earlier one image 2 was still being worked on. Checksums: `logs/e19_labels_sha256.txt`.
+- **Five of the eight images are labelled:** rows 5, 1, 8, 3 and 7 of the table above (the page showed them as images 1 to 5 in a shuffled order, and they were labelled in that order). Rows 2, 4 and 6 have no labels and are not read. They are missing because time ran out, not because of any result: no model has been run on any of the eight.
+- The readings fixed above ("Transfers", "Fails safely", "Fails") are applied unchanged to the five images.
+- The labels were looked at once over the images (01:48 EST, no model output) and are used as they came. Small flaws seen and left in: in row 3 a dark carbide at the lower left edge and in row 7 one small carbide at the bottom are not marked; in row 1 a few dozen small blocks inside the matrix, which are probably secondary carbide, are marked as carbide. Each is well under 1 point of area.
+- No second person labelled these images, so label noise between people is unknown.
+- Run once: `scripts/e19_predict.py --labeller "Chenxuan Zhang" --allow-partial`, then `scripts/e19_score.py`.
+- A substitute test with published masks of sister images was being prepared tonight and was dropped when these labels were found; it only listed file names, and opened no image.
