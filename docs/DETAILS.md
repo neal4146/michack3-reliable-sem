@@ -2,9 +2,9 @@
 
 The full write-up behind [`README.md`](../README.md). Until 16 Dec these sections were the README itself; they keep its section numbers, so a reference such as "README section 3" in older files and in the tool's printed text (`--rule fitted`) means section 3 here. Corrected where they were out of date, and extended with E16 to E22. "pp" means percentage points of carbide area fraction (the README says "points").
 
-Experiment codes are listed in the README's Details part. The original challenge README is [`CHALLENGE_README.md`](../CHALLENGE_README.md).
+Experiment codes are listed in [`results/README.md`](../results/README.md). The original challenge README is [`CHALLENGE_README.md`](../CHALLENGE_README.md).
 
-Note for this version: a team member is marking dots on the 8 other-microscope images that the rule left unanswered (E22) without having seen their errors. Until that is done, this file gives no per-image error for those 8 images; where an earlier version gave one, the number is replaced by a pointer to the result file that holds it.
+Note: the dot check on the 8 other-microscope images that the rule left unanswered (E22) has not been marked yet, and whoever marks it must not know their errors. Until that is done, this file gives no per-image error for those 8 images; where an earlier version gave one, the number is replaced by a pointer to the result file that holds it.
 
 ## 1. What this entry does
 
@@ -19,7 +19,7 @@ For each SEM field of high-chromium cast iron we measure the carbide area fracti
 - **Why the near misses (post hoc, §2.5 to 2.7).** On the two Q980_9h_AC Overviews the carbides have a dark core and a lighter shell that the models do not count; this fits M23C6 growing on M7C3 (no diffraction). Shells painted from a paper's description, without any image of that specimen, cut the slow-scan error on the Nital Overview from −3.22 to −0.38 pp; the fast scan still hides the shell, so there the slow scan is needed. The retrained models make 2 or 3 wrong accepts of 35 on the other microscopes, against 0.
 - **What counts as carbide (E21, descriptive).** Counting a dark edge band as carbide or not moves the two as-cast Detail fields by 13.4 and 8.9 pp; counting the light shell or not moves the two Q980_9h_AC Overviews by 5.0 and 8.9 pp (§2.10).
 
-Three specimens, 12 fields. One test beyond this dataset is set up and frozen, on new metal: [E19: pending] (§2.8).
+Three specimens, 12 fields. One blind test on new metal (E19, five images): passed by the marks fixed in advance, no wrong accept (§2.8).
 
 ## 2. Results
 
@@ -233,7 +233,25 @@ Files: `results/e10/`, `e2/`, `e7/`, `e3/`, `e6/`, `e1/`. IoU of the fast BSE ma
 >
 > **Reading fixed in advance.** "Transfers": starter-only mean error at most 5 pp, mean IoU at least 0.6, and no wrong accept by any reader. "Fails safely": it does not transfer, but there is at most one wrong accept in all. Otherwise "fails".
 >
-> **Result: [E19: pending]**
+> **Result (17 Dec, run once, 01:48 to 01:53 EST): "Transfers".** Five of the eight images were labelled in time (rows 5, 1, 8, 3 and 7; one labeller, Chenxuan Zhang). Label checksums and the remaining choices were pushed at 01:47 EST, before any model read an image.
+>
+> | Mark fixed in advance (starter-only) | Value | Met |
+> |---|---|---|
+> | Mean error at most 5 pp | 2.25 pp | yes |
+> | Mean IoU at least 0.6 | 0.621 | yes, only just |
+> | No wrong accept in any reader | 0, 0, 0 | yes |
+>
+> | Image (row) | Label (%) | Three readers, estimate (%) | Range of each reader's trainings (pp) | Decisions |
+> |---|---|---|---|---|
+> | 26 % Cr, 800 °C 0 h (5) | 17.46 | 14.88 / 16.33 / 18.79 | 7.82 / 3.52 / 0.70 | refuse / refuse / accept |
+> | 26 % Cr, 980 °C 6 h (1) | 1.42 | 1.90 / 1.09 / 1.09 | 1.87 / 0.01 / 0.01 | accept / accept / accept |
+> | 16 % Cr, 800 °C 0 h (8) | 7.73 | **29.12** / 7.93 / 8.26 | **8.09** / 1.00 / 0.04 | **refuse** / accept / accept |
+> | 26 % Cr, 980 °C 0 h (3) | 2.79 | 4.38 / 3.22 / 3.26 | 1.70 / 0.19 / 0.03 | accept / accept / accept |
+> | 16 % Cr, 980 °C 0 h (7) | 4.01 | 4.75 / 2.46 / 4.67 | 5.85 / 1.58 / 0.48 | refuse / accept / accept |
+>
+> 11 of 15 readings were accepted, the largest error among them 1.59 pp. The one reading more than 5 pp off (21.4 pp, a grey matrix patch called carbide) was refused; three refusals were of readings within 5 pp. Accepting only when all nine models agree: 2 of 5 accepted, none wrong. Otsu and the fitted threshold are 21.4 and 21.3 pp off, the training mean 26.8 pp. E15, E16 and E17 also make no wrong accept here (mean errors 5.37, 2.45 and 1.58 pp). The 15 readings are three model sets on the same five images, not 15 independent cases.
+>
+> **How easy it was.** The labels are 1.4 to 17.5 %, so an answer of "0 %" would be within 5 pp on three of the five images (6.7 pp off on average). The mean relative error is 37 %. Details: `results/e19_new_metal/summary.md`.
 >
 > Limits known before the run: same laboratory, microscope type and alloy family (new conditions, not an independent lab); the etch is new, so a failure may come from the etch; no fast scans, so fast against slow is not tested; the labels are ours; the images are centred on the matrix and hold little eutectic carbide, so relative error and IoU are reported too. The eight images were viewed (not labelled, no model run) to write the labelling instructions.
 
@@ -278,7 +296,7 @@ Files: `results/e10/`, `e2/`, `e7/`, `e3/`, `e6/`, `e1/`. IoU of the fast BSE ma
 
 > Choices fixed on 16 Dec at 16:27 EST, before the dot page existed and before any dot was placed (`logs/e22_choices_before_run.md`). Images: the 8 of the 35 other-microscope fast BSE images where the starter-only rule (τ = 2.5 pp) gave no answer; the person sees the slow BSE image of the pair. Dots: 100 per image on a 10 × 10 grid with one random offset per image (seed 22), marked carbide, not carbide, or edge (counted as one half, as in manual point counting, ASTM E562). The page shows no model number, no model map and no label. More than 30 edge marks on an image: the person gives no answer for it. Two estimates per image, the count and the model's estimate corrected by the dots; the main one is the one with the smaller standard error from the dots alone. "Helps": over the images answered, mean error at most 5 pp and lower than the model's on the same images, and at most one image more than 5 pp off.
 >
-> **Result: [E22: pending]**
+> **Result: none.** Nobody had marked the dots by the deadline. The page, the rules and the scoring script are ready; we claim nothing.
 >
 > Limits known before: the labels and model errors of these fields had been seen by the team (not by the person placing dots); several of the 8 images show the same field on two microscopes; one person and 100 dots leave a sampling error of a few points.
 
@@ -384,7 +402,7 @@ E13 tried to separate dwell from etchant by adding simulated noise to the slow s
 - Only the as-cast Detail fields show a deep dark band at the label edge in the slow BSE image (dips of 158 and 105 grey levels; `results/boundary/dip_table.md`; its area is 13.4 and 8.9 pp, §2.10). An etch groove would fit the AsCast_Detail_Vilella under-call but is not proven. The Q980_9h_AC Overview under-call has a likely cause, found after every decision up to E15: a lighter carbide shell that the models miss (§2.5).
 - **The three fields that needed a slow scan are all Nital fields** (0.3 µs): fast ranges 4.32, 6.43 and 6.83 pp. The largest range among the six Vilella fields (0.5 µs) is 1.81 pp. Dwell and etchant are confounded here.
 - Two trainings crashed and resumed (`logs/queue_errors.log`).
-- Not done: the optional signed-bias correction; the fitted rule on the other microscopes; correcting the view-to-label offsets. Training with extra images of the training specimens, which the challenge author confirmed on 15 Dec is allowed, was done afterwards as E15 (§2.4, post hoc). Painted shells (E16), both together (E17), a partial slow rescan (E18), a field-sampling error bar (E20) and the two-way count (E21) followed, all post hoc; E19 and E22 are frozen tests, pending.
+- Not done: the optional signed-bias correction; the fitted rule on the other microscopes; correcting the view-to-label offsets. Training with extra images of the training specimens, which the challenge author confirmed on 15 Dec is allowed, was done afterwards as E15 (§2.4, post hoc). Painted shells (E16), both together (E17), a partial slow rescan (E18), a field-sampling error bar (E20) and the two-way count (E21) followed, all post hoc; E19 was run on 17 Dec (§2.8); E22 is not marked.
 
 ## 8. What existed before the event, and the files used
 
@@ -409,7 +427,7 @@ Limits stated by the challenge author, which apply here: only three specimens an
 
 Our own limits:
 - Each Detail field lies inside its Overview field, so the 12 fields are not independent. We report counts, not significance tests. With 0 wrong accepts of 12, the one-sided 95 % upper limit on the wrong-accept rate is about 22 % even if the fields were independent.
-- E12 came after every result above, and E13 to E18, E20 and E21 came after E12's errors were seen. The other-microscope images show the same fields and labels. Only new metal can test the rule: E19, [E19: pending].
+- E12 came after every result above, and E13 to E18, E20 and E21 came after E12's errors were seen. The other-microscope images show the same fields and labels. Only new metal can test the rule: E19 did, on five images with little carbide and slow scans only (§2.8).
 - **Shared-error floor.** E12 cannot see an error that all three trainings share. On these 12 fields such errors reach 4.69 pp; on the inner folds 5.26 and 5.36 pp, which are wrong accepts. On the Q980_9h_AC Overviews it is mostly a carbide shell the models do not count (§2.5). On the fast Nital scan neither E16 nor E17 sees it (77.8 % and 76.0 % of the light interior missed), so there only a slow scan, read by shell-trained models, helps.
 - **Retraining moves the problem.** Every retrained set (E15, E16, E17) reads the 12 fields better and makes 2 or 3 wrong accepts of 35 on the other microscopes, where the starter-only models make none (§2.4–2.6).
 - **The shell is identified by look and literature only**, on one specimen: no diffraction, no composition map.

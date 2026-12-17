@@ -1,5 +1,28 @@
 # Results
 
+## Experiment codes
+
+| Code | What | Status |
+|---|---|---|
+| E1, E2 (E10 = E1 over three seeds) | Single views; fusion of views | Preregistered |
+| E3, E4 | Fitted error check; preregistered stop rule | Preregistered; failed on 2 of 3 runs |
+| D1, D2 | BSE-only order; refitted per seed | Deviations; D2 failed |
+| E6, E7 | Errors by phase and near edges; dwell rescue | Preregistered analyses |
+| E8, E9, E11 | Fitted check on three models; extrapolation guard; spread rule | Post hoc |
+| **E12** | **The rule presented here** | Post hoc; swept from 1 to 4 points |
+| E13 | Dwell simulation | Failed validation |
+| E14 | Limits from training specimens only | Post hoc |
+| E15, E16, E17 | Retrained: extra images; painted shells; both | Post hoc |
+| E18 | Partial slow rescan | Post hoc; missed its bar |
+| E19 | New metal, blind labels | Run once, 17 Dec: passed the marks fixed in advance |
+| E20 | Field-sampling error bar | Failed validation |
+| E21 | Carbide counted two ways | Descriptive |
+| E22 | A person marks 100 dots | Ready, not marked |
+| E23 | The same rule and limit on freshly trained models | Choices fixed before training |
+| P2 | Other microscopes as a test set | Proposal, used |
+
+## Folders
+
 Small tables and figures only; probability maps, checkpoints and raw data are not in the repository.
 
 - `e1/`: E1, single views, seed 0. `e1_seeds012/` and `e10/` are the same E1 run over seeds 0-2 (identical files, kept because both paths are cited in the logs).
@@ -33,9 +56,9 @@ Added 16 Dec (post hoc unless noted; each folder has its own `summary.md`, and t
 - `figures/headline_v2.png` and `figures/error_cost_coverage.png`: the two README figures (`scripts/fig_headline_v2.py`, `scripts/fig_error_cost_coverage.py`); the `*_numbers.csv` next to them hold the totals they plot.
 - `e16_shells/`: E16, outer models trained with lighter carbide shells painted inside the labels. `e17_combined/`: E17, extra images and painted shells together.
 - `e18_rescan/`: E18, a partial slow rescan (pilot on the inner rows, then the 12 fields).
-- `e19_new_metal/`: E19, the blind test on new metal: image list and preparation only until the labels exist (pending).
+- `e19_new_metal/`: E19, the blind test on new metal: five of eight images labelled; run once on 17 Dec, verdict "transfers" (start here: `summary.md`). `labels/`: the hand labels (grey PNG: 0 none, 1 carbide, 2 shell, 3 unsure), same files as hashed in `logs/e19_labels_sha256.txt`.
 - `e20_field_sampling/`: E20, a field-sampling error bar; failed its validation.
 - `e21_count_both_ways/`: E21, the carbide fraction with and without the dark edge band and the light shell (descriptive).
-- `e22_dot_check/`: E22, the dot grid for the 8 images the rule left unanswered (pending).
+- `e22_dot_check/`: E22, the dot grid for the 8 images the rule left unanswered (not marked).
 - `cards/agreement/`: cards of the one-field tool with its default rule (E12).
 - `loop/`: the rule as a closed loop on replayed scans (`src/ours/loop.py`): logs and stills.

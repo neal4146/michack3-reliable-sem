@@ -180,7 +180,7 @@ python -I -u scripts/e18_rescan.py --stage pilot --part report      # results/e1
 python -I -u scripts/e18_rescan.py --stage main --confirm-main-run  # GPU, 12 held-out fields, run once
 ```
 
-**E19** (new metal, blind labels; pending). Fetch and prepare the eight images, build the labelling page, save the labels and their SHA-256, and only then predict and score. `scripts/e19_predict.py` refuses to read any image until the label files are saved and hashed in `logs/e19_labels_sha256.txt`:
+**E19** (new metal, blind labels; run once on 17 Dec with `--labeller "Chenxuan Zhang" --allow-partial`). Fetch and prepare the eight images, build the labelling page, save the labels and their SHA-256, and only then predict and score. `scripts/e19_predict.py` refuses to read any image until the label files are saved and hashed in `logs/e19_labels_sha256.txt`:
 
 ```
 python -I scripts/e19_fetch.py                            # data/e19/raw/ (single files from two Zenodo records)
@@ -198,7 +198,7 @@ python -I scripts/e20_field_sampling.py                   # results/e20_field_sa
 python -I scripts/e21_count_both_ways.py                  # results/e21_count_both_ways/ (overlays are not kept in git)
 ```
 
-**E22** (a person marks 100 dots on the 8 unanswered images; pending):
+**E22** (a person marks 100 dots on the 8 unanswered images; not marked yet):
 
 ```
 python -I scripts/e22_make_dot_page.py                    # tools/dot_check/index.html, results/e22_dot_check/dots.csv, images.csv
