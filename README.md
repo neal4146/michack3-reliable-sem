@@ -1,133 +1,132 @@
 # Know when to stop: is the fast SEM scan enough?
 
-**Three trained models read the same fast backscattered-electron (BSE) scan. If they agree, accept the reading; if not, scan slowly. This simple rule accepted no reading more than 5 points off, on specimens the models never saw and on three other microscopes. We also show where it is blind: when all three models miss the same thing.**
+**A slow SEM scan uses 20 to 33 times the beam of a fast one. We measure the carbide fraction of cast iron from the fast scan, and a simple rule decides when that is enough. Three trained models read the same image. If they agree, accept. If not, scan slowly. If they still disagree, give no answer.**
+
+1. **It saves beam.** On 12 fields from specimens the models never saw, it used 28 % of the beam of always scanning slowly. Mean error: 2.0 points. No answer was more than 5 points off.
+2. **It passed a blind test on new metal.** A team member labelled five public images; models, rule and pass marks were fixed first. 11 of 15 readings were accepted, all within 1.6 points. The one bad reading, 21 points off, was refused.
+3. **We know where it is blind, and why.** Three models can agree and all be wrong. Here they all missed a light shell around the carbides that they had never been shown.
 
 ![Spread of the three models against the error of the fast reading, for 12 held-out fields and 35 fast scans from other microscopes, with beam cost](results/figures/headline_v2.png)
 
-| | (a) 12 fields, held-out specimens | (b) Same fields, 3 other microscopes |
-|---|---|---|
-| Fast scans more than 5 points off | 2 of 12 | 10 of 35 |
-| Of those, accepted from the fast scan | 0 | 0 |
-| Answered | 12 of 12 | 27 of 35 (8 no answer) |
-| Answers more than 5 points off | 0 | 0 |
-| Mean error of the answers (points) | 1.97 | 2.03 |
-| Beam, × the fast scans | 7.25 (always slow: 26) | 7.21 (always slow: 14) |
+| | (a) 12 fields, held-out specimens | (b) Same fields, 3 other microscopes | (c) Blind test: 5 images of new metal, 3 model sets |
+|---|---|---|---|
+| Readings more than 5 points off | 2 of 12 | 10 of 35 | 1 of 15 |
+| Of those, accepted as they were | 0 | 0 | 0 |
+| Answered | 12 of 12 | 27 of 35 | 11 of 15 |
+| Answers more than 5 points off | 0 | 0 | 0 |
+| Mean error of the answers (points) | 1.97 | 2.03 | 0.72 |
+| Beam, × the fast scans (always slow) | 7.25 (26) | 7.21 (14) | slow scans only |
 
-*Points* are percentage points of carbide area fraction. *Beam* is dwell time × pixels, the challenge's cost proxy, not measured time or electron dose.
+*Points* are percentage points of carbide area. *Beam* is dwell time × pixels, the challenge's cost measure, not time or electron dose. In (a) and (b) the first two rows are about the fast scan.
 
-**Run it** (setup in [`REPRODUCE.md`](REPRODUCE.md)):
+**Try it:** [demo in the browser](https://neal4146.github.io/michack3-reliable-sem/demo/) · [run it in Colab](https://colab.research.google.com/github/neal4146/michack3-reliable-sem/blob/main/notebooks/02_try_our_method.ipynb) · or on your computer (setup in [`REPRODUCE.md`](REPRODUCE.md)):
 
 ```
-python -m ours.measure --roi AsCast_Detail_Nital --from-cache                  # the rule on one dataset field
-python -m ours.measure bse_low.png [--high bse_high.png] --fold outer_AsCast   # your own image files
+python scripts/fetch_weights.py --fold outer_AsCast                            # download three trained models
+python -m ours.measure bse_low.png [--high bse_high.png] --fold outer_AsCast   # your own images
 ```
 
-It prints each step and the decision, and logs the beam used. If the slow scan is needed and not supplied, the answer is `REQUEST bse_high`. The old fitted check is kept as `--rule fitted`. [TODO: release the trained weights; a fresh clone cannot run the tool without them.]
+It prints each step, the decision and the beam used. If it needs the slow scan and has none, it answers `REQUEST bse_high`.
 
 ## 1. The question
 
-The carbide fraction of high-chromium cast iron governs its wear resistance and is measured from SEM images. In BSE the Cr-rich M7C3 carbide is darker than the Fe-rich matrix (lower mean atomic number). A slow scan (10 µs per pixel) costs 20 to 33 times the beam of a fast one (0.3 or 0.5 µs); the fast scan collects that many times fewer electrons per pixel, and its noise at carbide edges moves the fraction. **When is the fast scan enough, on metal the model never saw?**
+The carbide fraction of high-chromium cast iron governs its wear resistance. In a backscattered-electron (BSE) image the Cr-rich M7C3 carbide is darker than the iron matrix, because its mean atomic number is lower. The fast scan (0.3 or 0.5 µs per pixel against 10 µs) collects 20 to 33 times fewer electrons per pixel, and the noise at carbide edges moves the measured fraction. **When is the fast scan enough, on metal the models never saw?**
 
 What the microscope shows decides the answer:
-- **Dwell and etch.** The three fields that needed a slow scan were all Nital-etched and scanned at 0.3 µs; no Vilella field (0.5 µs) did. Here dwell and etchant cannot be separated.
-- **Detector.** The secondary-electron image follows surface relief and etch, not composition: in an as-cast field, 88 % of its false carbide lay on austenite. We use BSE only.
-- **Heat treatment and etch.** After 9 h at 980 °C the carbides have a lighter shell (section 4); in the as-cast close-ups a dark band 0.2 to 0.4 µm wide lines them (section 5).
+- **Detector.** The secondary-electron image follows relief and etch, not composition. In one as-cast field, 88 % of its false carbide lay on austenite. We use BSE only.
+- **Dwell and etch.** All three fields that needed the slow scan were Nital-etched and scanned at 0.3 µs; no Vilella field (0.5 µs) did. These data cannot separate dwell from etch.
 
-Data: the public HCCI dataset, three specimens (as cast; 980 °C for 0 h; 980 °C for 9 h) with four fields each (close-up "Detail" and "Overview", Nital or Vilella etch). We train on two specimens and test on the third, three times.
+Data: the public HCCI dataset, three specimens (as cast; 980 °C for 0 h; 980 °C for 9 h), four fields each. We train on two specimens and test on the third, three times.
 
 ## 2. The rule
 
-One U-Net, trained three times on the two training specimens, gives three models that read the same fast BSE image.
-1. If their fractions agree within 2.5 points (largest minus smallest), accept the mean.
+One U-Net is trained three times on the two training specimens, with different random seeds.
+1. The three models read the fast BSE scan. If their fractions are within 2.5 points of each other, accept the mean.
 2. Otherwise take the slow scan, combine it with the fast one, and ask again.
-3. If they still disagree, give no answer; a person then marks 100 dots (section 8).
+3. If they still disagree, give no answer.
 
-Nothing is fitted and no label is used. The rule works from short exposures and decides the microscope's next step for each field. Three models triple the computing, not the beam. Three papers found through Valency changed what we did ([table](#papers-that-changed-what-we-did)).
+Nothing is fitted and no label is used. Three models triple the computing, not the beam. The idea came from papers found through Valency ([table](#papers-that-changed-what-we-did)).
 
-## 3. Results
+## 3. Does it save beam?
 
-**(a) 12 held-out fields** ([summary](results/e12_seed_agreement_rule/summary.md)). No wrong accept and a mean error of 1.97 points, at 28 % of the beam of always scanning slowly (7.25 × against 26 ×; always slow: 1.44 points).
+Yes, on these 12 fields: 1.97 points of error at 7.25 fast scans of beam, against 1.44 points at 26 for always scanning slowly. Choosing the slow scans at random, at the same beam, gives 1.81 to 2.85 points over all 24 ways and lets through up to 2 wrong answers; 3 of the 24 do as well as the rule. Answering the training mean is 14.26 points off.
 
 ![Error against beam on the 12 held-out fields for the rule and the four controls, with coverage](results/figures/error_cost_coverage.png)
 
-The training mean is 14.26 points off. Random slow scans at the same beam give 1.81 to 2.85 points over all 24 ways, with 0 to 2 wrong; 3 of the 24 do as well as the rule.
+On three other microscopes (Helios G4 PFIB, Zeiss Gemini, VEGA3; no retraining), 10 of the 35 fast scans were more than 5 points off. The rule accepted none of them: 7 got no answer and 3 were within 5 points after the slow scan. Always scanning slowly still left 6 of 35 wrong.
 
-**(b) Three other microscopes** (Helios G4 PFIB, Zeiss Gemini, VEGA3; 35 fast scans, no retraining). None of the 10 bad fast scans was accepted from the fast scan: 7 got no answer, 3 were accepted after the slow scan within 5 points. All 27 answers were within 5 points, at 7.21 × this set's fast beam (always slow: 14 ×, 6 of 35 wrong).
+## 4. Is it luck?
 
-**What the zero means.** (b) is the same fields and labels, not new metal, and the models' spreads there had been seen before the limit was named. Even if the 12 fields were independent, which they are not (each Detail lies inside an Overview), zero of 12 puts the one-sided 95 % upper limit on the wrong-accept rate at about 22 %. It means no bad reading got through here, not that none ever will. The margin is thin: the largest accepted error is 4.69 points.
+It could be. We named the 2.5-point limit after seeing the errors in (a) and (b), and the closest accepted answers are 4.69 and 4.94 points off. So we ran a new test, with its rules pushed to this repository before it started.
 
-## 4. When three models agree and are still wrong
+**New metal, blind labels.** Five public BSE images of 26 % and 16 % Cr irons with other heat treatments and an etch the models never saw (Guitar and Nayak). Chenxuan Zhang labelled them without seeing any model output. All three pass marks were met: mean error 2.25 points (limit 5), mean overlap with the labels (IoU) 0.62 (limit 0.6, so only just), no wrong answer accepted.
 
-On the two Overviews of the specimen held 9 h at 980 °C, the models agree within 0.26 and 0.75 points but read 4.69 and 4.00 points low. These carbides have a dark core and a lighter shell, both labelled. On the fast scan the models miss 81 % and 38 % of the light interior, against 4 % and 1 % of the core. The training specimens have no such shell.
+![The 15 readings of the blind test, and the one bad reading that was refused](results/figures/new_metal.png)
 
-This fits M23C6 growing on M7C3, which Wiengmoon et al. (2004) found as brighter shells in a 30 % Cr iron. Our alloy has about 26 % Cr, where they saw no clear effect, and we have no diffraction: it fits, it is not shown.
+The limits of this test: the fields hold little carbide (1.4 to 17.5 %), so being within 5 points is easy there, and the mean relative error is 37 %. No fast scans exist for this metal, so only "accept or refuse" was tested. Five images, one labeller, same laboratory. We had chosen eight images; three were not labelled in time ([details](results/e19_new_metal/summary.md)).
 
-**Teaching the shell** (post hoc). Lighter shells painted inside the labelled carbides of the training images (ranges from the paper, labels unchanged, no image of the 9 h specimen) cut the Vilella Overview's fast error from −4.00 to −1.47 points and the Nital Overview's slow error from −3.22 to −0.38. The fast Nital scan still hides the shell (−4.18) while the models agree: there the slow scan is needed for a physical reason. The cost: slow-scan error 1.18 → 1.41 points, and 2 wrong accepts on other microscopes ([details](docs/DETAILS.md#25-e16-post-hoc-the-shared-under-call-has-a-likely-cause-and-painted-shells-fix-most-of-it)).
+## 5. When three models agree and are still wrong
 
-## 5. What counts as carbide can matter more than the model
+On the two overview fields of the specimen held 9 h at 980 °C, the models agree within 0.26 and 0.75 points but read 4.69 and 4.00 points low. These carbides have a dark core and a lighter shell, and the labels count both. On the fast scan the models miss 81 % and 38 % of the light part, but only 4 % and 1 % of the core. The training specimens have no such shell.
 
-Priyanshu Bhatia suggested measuring with the dark edge band counted as carbide and without it. In the two as-cast close-ups this moves the fraction by 13.4 and 8.9 points, more than the models' fast-scan errors there (+6.3, −4.0) and several times their slow-scan errors. The light shell moves the 9 h Overviews by 5.0 and 8.9 points. Post hoc and descriptive; the band detector is generous in places, and which definition is right is open (Priyanshu reads the band as an etched groove, not shown; [details](results/e21_count_both_ways/summary.md)).
+![Top: the light shell the models miss. Bottom: the dark edge band in the as-cast specimen](results/figures/what_fools_the_models.png)
 
-## 6. What failed
+This fits M23C6 growing on M7C3, which Wiengmoon et al. (2004) saw as brighter shells in a 30 % Cr iron. Our alloy has about 26 % Cr, where they saw no clear effect, and we have no diffraction. So it fits; it is not shown.
 
-- **The preregistered rule**, a fitted error model: 2 and 3 wrong accepts of 12 in two of three runs ([details](docs/DETAILS.md#3-how-we-got-to-e12)).
-- **Retraining** with extra images, painted shells or both: better on the 12 fields, but 2, 2 and 3 wrong accepts of 35 on other microscopes; better models agree more on shared errors.
-- **A dwell simulation** failed its own check on the training specimens, so there is no dwell curve.
-- **A partial slow rescan** missed its accuracy bar (2.72 against 1.25 points).
-- **A field-sampling error bar** failed its validation (19 of 23 tests covered; 20 needed).
+**Can the models learn it?** We painted lighter shells into the training images and retrained. On one field the slow-scan error fell from −3.22 to −0.38 points. The fast scan still hides the shell (−4.18): there the slow scan is needed for a physical reason. But the retrained models accepted 2 wrong answers on the other microscopes, so we did not adopt them ([details](docs/DETAILS.md#25-e16-post-hoc-the-shared-under-call-has-a-likely-cause-and-painted-shells-fix-most-of-it)).
 
-## 7. Honest accounting
+## 6. What counts as carbide can matter more than the model
 
-- The 2.5-point limit was named after the errors had been seen: on the 12 fields the rule is a description, not a test. Over the sweep from 1 to 4 points it makes no wrong accept there; on other microscopes none up to 3.0, 2 at 3.5, 3 at 4.0.
-- With limits set on the training specimens only: 7 of 12 accepted, none wrong, 2.12 points; choosing the spread as the score was itself post hoc.
-- On the inner folds (one training specimen predicting the other) the rule makes 2 wrong accepts: the 9 h Overviews read 5.26 and 5.36 points low by models that agree.
-- Three specimens, approximate labels, nested fields. The preregistration was hashed before training; every look at held-out results is logged ([timeline](logs/held_out_looks_timeline.md)).
+In the as-cast close-ups a dark band 0.2 to 0.4 µm wide lines the carbides. Priyanshu Bhatia reads it as an etched groove, and suggested measuring with it and without it. That choice moves the fraction by 13.4 and 8.9 points, more than the models' fast-scan errors there (+6.3 and −4.0). Counting the light shell or not moves the 9 h overviews by 5.0 and 8.9 points. Which definition is right is open ([details](results/e21_count_both_ways/summary.md)).
 
-## 8. The blind test and the human check
+## 7. What failed, and what to keep in mind
 
-**New metal.** Eight public BSE images of 26 % and 16 % Cr irons, new heat treatments and an unseen etch (Guitar and Nayak), labelled blind; models, rule and pass marks frozen first. "Transfers": mean error at most 5 points, mean IoU at least 0.6, no wrong accept. **[E19: pending]**
+- **Our first rule failed.** The one we registered before training, a fitted error model, accepted 2 and 3 wrong answers of 12 in two of three runs ([details](docs/DETAILS.md#3-how-we-got-to-e12)). The rule shown here came after it.
+- **Better models were not safer.** Retraining with extra images, painted shells or both read the 12 fields better, but accepted 2 or 3 wrong answers of 35 on other microscopes.
+- **Three more ideas failed their own checks:** a simulation of shorter dwell, a partial slow rescan, and an error bar for how well one field stands for the bulk metal.
+- **Small numbers.** Three specimens, and each close-up lies inside an overview. Even with 12 independent fields, zero wrong of 12 only says the true rate is probably below 22 %.
+- **Other limits.** With limits set on the training specimens only, the rule accepts 7 of 12 and none wrong. When one training specimen predicts the other, it accepts 2 wrong answers, both 9 h overviews. Labels are approximate.
 
-**A person finishes the job.** On the 8 unanswered images a person marks 100 grid dots, seeing no model output or label. "Helps": mean error at most 5 points and below the models', at most one image over 5. **[E22: pending]**
+Every look at held-out results is logged with its time ([timeline](logs/held_out_looks_timeline.md)).
 
-## At the microscope
+## 8. At the microscope
 
-`python -m ours.loop --from-cache` runs the rule as a closed loop: field by field it asks the microscope for the fast scan, for the slow scan only when the models differ by more than 2.5 points, and gives no answer when they still differ. Here the "microscope" replays saved images, each served only when asked, and the loop reproduces the results above (12 answers and 3 slow scans; on the other microscopes 27 answers, 8 without, 16 slow scans). On an SEM without a programming interface, `--folder D:/scans --fields pos01 pos02 --fold outer_AsCast` tells the operator which scan to save where and waits; with one, two methods connect it (`beam` and `acquire`, example in [`src/ours/loop.py`](src/ours/loop.py)). An optional beam limit caps a session. Not yet tried on a real microscope.
+`python -m ours.loop` runs the rule as a closed loop. Field by field it asks for the fast scan, asks for the slow scan only when the models disagree, and logs the beam. Here the "microscope" replays saved images, each served only when asked, and the loop reproduces columns (a) and (b). For a real SEM, it can tell the operator which scan to save next (`--folder`), or be connected with two functions ([`src/ours/loop.py`](src/ours/loop.py)). It has not been tried on a real microscope.
 
 <p><img src="results/loop/loop_still_1_accept.png" width="49%" alt="Loop accepts a field from the fast scan"> <img src="results/loop/loop_still_2_slow_scan.png" width="49%" alt="Loop asks for the slow scan, then accepts"></p>
 
-[VIDEO: link to come]
+When the rule gives no answer, a person could finish the job by marking 100 grid dots on the image. The page and the scoring rules are ready ([`tools/dot_check/`](tools/dot_check/index.html)), but nobody has marked the dots yet, so we claim nothing about it.
 
-## What existed before the event
+## 9. Team, earlier work, licence
 
-The U-Net script and the idea of a learned reliability check come from Neal's earlier public nanowire project (`github.com/neal4146/nanowire-segmentation`; no data or weights reused); also ImageNet weights, the unchanged starter code and the HCCI dataset. The 12 primary models were trained on Mon 14 Dec, 16:50 to 19:08 EST, the evening before the official start.
+**Team.** Neal (models, rule, analysis); Chenxuan Zhang (blind labels; checked this repository from a fresh clone on another computer); Priyanshu Bhatia (SEM advice: why SE fails after Nital, the dark band).
 
-## Licence and data
+**Before the event.** The U-Net script and the idea of a learned reliability check come from Neal's public project [nanowire-segmentation](https://github.com/neal4146/nanowire-segmentation) (no data or weights reused). We also used ImageNet weights, the unchanged starter code and the HCCI dataset. The 12 first models were trained on Monday 14 Dec, 16:50 to 19:08 EST, the evening before the official start.
 
-Code: MIT ([`LICENSE`](LICENSE)). The HCCI dataset (Bachmann, Stiefel, Müller, Mücklich; doi:10.5281/zenodo.21931379) and the new-metal images (Zenodo 17952701, 17722651) are CC BY 4.0; scripts download the originals. Figures, cards, the demo and the marking pages in `tools/` contain cropped, resized, contrast-adjusted or annotated copies of some of them, under the same licence ([`tools/README.md`](tools/README.md)). The headline models saw only the 48 starter images.
+**Licence.** Code and trained models: MIT ([`LICENSE`](LICENSE)). The HCCI dataset (Bachmann, Stiefel, Müller, Mücklich; doi:10.5281/zenodo.21931379) and the new-metal images (Guitar and Nayak; Zenodo 17952701, 17722651) are CC BY 4.0. Figures, cards, the demo and the pages in `tools/` contain cropped, resized, contrast-adjusted or annotated copies of some of them, under the same licence.
 
 ---
 
-# Details
+# For judges: where everything is
 
-The full write-up, with every table and its source file, is [`docs/DETAILS.md`](docs/DETAILS.md). Every command: [`REPRODUCE.md`](REPRODUCE.md). Choices written before each run: `logs/*_choices_before_run.md`. Results guide: [`results/README.md`](results/README.md).
+Full write-up with every table: [`docs/DETAILS.md`](docs/DETAILS.md). Every command: [`REPRODUCE.md`](REPRODUCE.md). Choices written before each run: `logs/*_choices_before_run.md`. Guide to the result folders and experiment codes: [`results/README.md`](results/README.md).
 
-## What the challenge asked for, and where it is
+## What the challenge asked for
 
 | Asked for | Where |
 |---|---|
 | A runnable method | `python -m ours.measure` (above); [`src/ours/measure.py`](src/ours/measure.py) |
 | Fraction error in points, per specimen | 1.97 overall; as cast 2.40, 0 h 1.20, 9 h 2.31 ([tables](results/report_tables/tables.md)) |
-| Segmentation IoU | Per view, mean of three models: fast BSE 0.83, slow BSE 0.89 ([E16 tables §1](results/e16_shells/tables.md)); none for the rule's answer, which averages three fractions |
-| Accepted coverage | 12 of 12 at 2.5; 9 to 12 of 12 over the sweep; 27 of 35 on other microscopes ([E12](results/e12_seed_agreement_rule/summary.md)) |
-| Wrong stops, both denominators | 0 of 12 fields and 0 of 12 accepted; other microscopes 0 of 35 and 0 of 27 ([tables](results/report_tables/tables.md)) |
-| Error-cost-coverage plot, four controls | [Figure 2](results/figures/error_cost_coverage.png); numbers in `results/figures/error_cost_coverage_numbers.csv` |
-| Random upgrades as a distribution | All 24 equal-beam assignments: 1.81 to 2.85 points, 3 as good as the rule ([tables](results/report_tables/tables.md)) |
+| Segmentation IoU | Mean of three models: fast BSE 0.83, slow BSE 0.89 ([tables](results/e16_shells/tables.md)); new metal 0.62. None for the rule's answer, which averages three fractions |
+| Accepted coverage | 12 of 12 at the 2.5 limit, 9 to 12 over limits from 1 to 4; 27 of 35 on other microscopes ([summary](results/e12_seed_agreement_rule/summary.md)) |
+| Wrong stops, both denominators | 0 of 12 fields and 0 of 12 accepted; other microscopes 0 of 35 and 0 of 27 ([tables](results/report_tables/tables.md)). Other limits: none wrong on the 12 fields from 1 to 4; on other microscopes 2 at 3.5 and 3 at 4.0 |
+| Error-cost-coverage plot, four controls | [Figure in section 3](results/figures/error_cost_coverage.png) ([numbers](results/figures/error_cost_coverage_numbers.csv)) |
+| Random upgrades as a distribution | All 24 equal-beam choices: 1.81 to 2.85 points ([tables](results/report_tables/tables.md)) |
 | Acquisition sequence and cumulative cost | `agreement_log.csv`, one row per step ([example](results/cards/agreement/agreement_log.csv)) |
-| A helpful extra view | The slow scan on the three unstable Nital fields: +6.26, +1.97, −7.11 → +1.69, −1.20, +0.14 points; SE did not help ([DETAILS §2.3](docs/DETAILS.md#23-preregistered-hypotheses)) |
-| Confident errors | The shell fields (agree, 4 to 4.7 points off); the fitted check's confident wrong accepts ([cards](results/cards/INDEX.md), [DETAILS §3](docs/DETAILS.md#3-how-we-got-to-e12)) |
+| A helpful extra view | The slow scan on the three unstable Nital fields: +6.26, +1.97, −7.11 → +1.69, −1.20, +0.14 points |
+| Confident errors | The shell fields, section 5; the first rule's wrong accepts ([cards](results/cards/INDEX.md)) |
 | Hard cases recognised, not discarded | All 12 answered; the 3 hard fields get the slow scan |
-| Tuning on training specimens only | Not met for the 2.5 limit; limits from training specimens only in [E14](results/e14_training_thresholds/table.md) |
-| Limits | Sections 3 and 7; [DETAILS §9](docs/DETAILS.md#9-assumptions-and-limits) |
+| Tuning on training specimens only | Not met for the 2.5 limit; limits from training specimens only are [here](results/e14_training_thresholds/table.md) |
 
 ## Papers that changed what we did
 
@@ -135,33 +134,14 @@ Found through Valency; every search is in [`VALENCY_LOG.md`](VALENCY_LOG.md).
 
 | Paper | What we changed | What happened |
 |---|---|---|
-| Zenk et al. 2024; Kirscher et al. 2026 | Used disagreement between seed-trained models as the failure signal | It became the rule; it is blind to errors the models share |
+| Zenk et al. 2024; Kirscher et al. 2026 | Used disagreement between models trained with different seeds as the warning sign | It became the rule. It is blind to errors the models share |
 | Guitar et al. 2023 | Predicted that false carbide would sit on secondary carbides; kept the shell at "fits" | Not supported: 0.4 % and 0.0 % of false carbide there |
-| Dahari et al. 2025 | Added an error bar for how far one field is from the bulk metal | Failed its validation (19 of 23 tests covered); not used |
-
-## Experiment codes
-
-| Code | What | Status |
-|---|---|---|
-| E1, E2 (E10 = E1 over three seeds) | Single views; fusion of views | Preregistered |
-| E3, E4 | Fitted error check; preregistered stop rule | Preregistered; failed on 2 of 3 runs |
-| D1, D2 | BSE-only order; refitted per seed | Deviations; D2 failed |
-| E6, E7 | Errors by phase and near edges; dwell rescue | Preregistered analyses |
-| E8, E9, E11 | Fitted check on three models; extrapolation guard; spread rule | Post hoc |
-| **E12** | **The rule presented here** | Post hoc; swept from 1 to 4 points |
-| E13 | Dwell simulation | Failed validation |
-| E14 | Limits from training specimens only | Post hoc |
-| E15, E16, E17 | Retrained: extra images; painted shells; both | Post hoc |
-| E18 | Partial slow rescan | Post hoc; missed its bar |
-| E19 | New metal, blind labels | Pending |
-| E20 | Field-sampling error bar | Failed validation |
-| E21 | Carbide counted two ways | Descriptive |
-| E22 | A person marks 100 dots | Pending |
-| P2 | Other microscopes as a test set | Proposal, used |
+| Dahari et al. 2025 | Added an error bar for how far one field is from the bulk metal | Failed its check (19 of 23 tests covered, 20 needed); not used |
 
 ## References
 
 - Bachmann, Stiefel, Müller, Mücklich. HCCI SEM dataset v1. Zenodo, doi:10.5281/zenodo.21931379.
+- Guitar, Nayak. New-metal images. Zenodo, doi:10.5281/zenodo.17952701 and doi:10.5281/zenodo.17722651.
 - Wiengmoon, Chairuangsri, Pearce (2004). ISIJ International 44(2), 396.
 - Guitar, Nayak, Campo Schneider, Schmauch, Mücklich (2023). Sci Rep, doi:10.1038/s41598-023-36364-1.
 - Zenk et al. (2024), arXiv:2406.03323; Kirscher et al. (2026), arXiv:2605.18329.
